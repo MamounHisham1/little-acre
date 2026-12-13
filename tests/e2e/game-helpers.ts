@@ -106,6 +106,16 @@ export function press(page: Page, name: string | RegExp): Promise<void> {
   return page.getByRole('button', { name }).first().click({ force: true });
 }
 
+/** Opens the Settings menu sheet and taps one of its entries (Orders, Shop, Postcard, ...). */
+export async function openMenuEntry(page: Page, label: string): Promise<void> {
+  await page.locator('[data-button="settings"]').click({ force: true });
+  await page
+    .locator('.la-panel')
+    .getByRole('button', { name: label })
+    .first()
+    .click({ force: true });
+}
+
 /** Waits until the floating tag above a target shows the given text. */
 export function expectLabel(page: Page, targetId: string, text: string | RegExp): Promise<void> {
   return expect(page.locator(`[data-label="${targetId}"]`)).toHaveText(text, {

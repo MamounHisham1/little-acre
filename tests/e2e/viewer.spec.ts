@@ -7,11 +7,12 @@
 import { expect, test } from '@playwright/test';
 import { expectNoErrors, gotoViewer } from './helpers';
 
-// One representative species per contract category (CONTRACTS.md section 5).
+// One representative species per viewer dock category.
 const CATEGORY_SHOTS: Array<[string, string]> = [
   ['fruit', 'apple'],
   ['veggie', 'tomato'],
   ['animal', 'cow'],
+  ['character', 'farmer'],
   ['place', 'barn'],
   ['element', 'tractor'],
   ['decor', 'sunflower_patch'],
@@ -29,19 +30,20 @@ test('viewer loads with ?quality=high and renders a frame', async ({ page }) => 
     fruit: Object.keys(window.FRUIT_SPECIES).length,
     veggie: Object.keys(window.VEGGIE_SPECIES).length,
     animal: Object.keys(window.ANIMAL_SPECIES).length,
+    character: Object.keys(window.CHARACTER_SPECIES ?? {}).length,
     place: Object.keys(window.PLACE_SPECIES).length,
     element: Object.keys(window.ELEMENT_SPECIES).length,
     decor: Object.keys(window.DECOR_SPECIES).length,
   }));
-  // The apple tree is the 84th species but is deliberately not in a registry
-  // (CONTRACTS.md section 5): the viewer builds it from the six textures.
+  // The apple tree is built inline from the six textures instead of registered in FRUIT_SPECIES.
   expect(registrySizes).toEqual({
-    fruit: 11,
-    veggie: 12,
-    animal: 15,
-    place: 15,
-    element: 15,
-    decor: 15,
+    fruit: 26,
+    veggie: 29,
+    animal: 30,
+    character: 10,
+    place: 35,
+    element: 35,
+    decor: 34,
   });
 
   // The engine picked up the quality URL parameter.
@@ -121,7 +123,7 @@ test('shadows refresh after a species switch (M1 fix)', async ({ page }) => {
     .toBeGreaterThan(0);
 });
 
-test('all 84 species select one by one without errors and screenshots land per category', async ({
+test('all viewer species select one by one without errors and screenshots land per category', async ({
   page,
 }) => {
   test.setTimeout(900000);
@@ -133,7 +135,7 @@ test('all 84 species select one by one without errors and screenshots land per c
   );
 
   const speciesIds = await page.evaluate(() => window.__TREE_APP__!.speciesOrder.map((s) => s.id));
-  expect(speciesIds).toHaveLength(84);
+  expect(speciesIds).toHaveLength(109);
 
   for (const id of speciesIds) {
     await page.evaluate((speciesId) => window.__TREE_APP__!.selectSpecies(speciesId), id);

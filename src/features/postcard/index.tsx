@@ -1,9 +1,10 @@
+import { Camera } from '../../ui/icons';
 import type { Feature } from '../contracts';
 
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
-/** The postcard button (M14): a framed picture of the farm, saved as a PNG. */
+/** The postcard entry (M14): a framed picture of the farm, saved as a PNG. */
 export const postcard: Feature = {
   id: 'postcard',
   mount(ctx) {
@@ -11,9 +12,12 @@ export const postcard: Feature = {
     ui.addButton({
       id: 'postcard',
       label: 'Postcard',
-      icon: '📷',
-      area: 'topRight',
-      onClick: () => void takePostcard(),
+      icon: <Camera size={20} />,
+      area: 'menu',
+      onClick: () => {
+        ui.panel.close('settings');
+        void takePostcard();
+      },
     });
 
     async function takePostcard(): Promise<void> {

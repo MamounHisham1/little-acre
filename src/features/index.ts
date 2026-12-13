@@ -5,6 +5,7 @@ import { levels } from './levels';
 import { onboarding } from './onboarding';
 import { orders } from './orders';
 import { planting } from './planting';
+import { player } from './player';
 import { postcard } from './postcard';
 import { producers } from './producers';
 import { shop } from './shop';
@@ -14,6 +15,7 @@ import { shop } from './shop';
  * the others only through state, actions and events.
  */
 export const features: Feature[] = [
+  player,
   planting,
   orders,
   producers,

@@ -35,9 +35,9 @@ test.describe('the first five minutes', () => {
     await expect(guide).toContainText('Tap the coop');
     await waitState(page, (s) => s.producers[0]?.producer.phase === 'ready');
     await tapTarget(page, 'producer:coop-1');
-    await expect(guide).toContainText('The village bakery wants 12 wheat');
+    await expect(guide).toContainText('12 wheat');
 
-    await press(page, 'Orders');
+    await page.locator('[data-task="order"]').click({ force: true });
     await page.getByRole('button', { name: 'Deliver' }).first().click();
 
     const modal = page.locator('.la-modal');
@@ -51,7 +51,8 @@ test.describe('the first five minutes', () => {
     expect(state.inventory).toMatchObject({ wheat: 2, egg: 2 });
     expect(state.producers[0].kind).toBe('coop');
     await expect(guide).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Shop' })).toBeVisible();
+    await page.locator('[data-button="settings"]').click();
+    await expect(page.locator('.la-panel').getByRole('button', { name: 'Shop' })).toBeVisible();
     await expectNoErrors(page);
   });
 
@@ -60,8 +61,10 @@ test.describe('the first five minutes', () => {
     await press(page, 'Skip the tour');
     await expect(page.locator('.la-guide')).toHaveCount(0);
     expect((await readState(page)).onboarding.step).toBe('done');
-    await expect(page.getByRole('button', { name: 'Orders' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Shop' })).toBeVisible();
+    await expect(page.locator('[data-task="order"]')).toBeVisible();
+    await page.locator('[data-button="settings"]').click();
+    await expect(page.locator('.la-panel').getByRole('button', { name: 'Orders' })).toBeVisible();
+    await expect(page.locator('.la-panel').getByRole('button', { name: 'Shop' })).toBeVisible();
   });
 
   test('a farm that finished the tour does not show it again', async ({ page }) => {

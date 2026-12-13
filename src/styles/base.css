@@ -23,6 +23,12 @@ button {
   color: inherit;
   touch-action: manipulation;
 }
+button:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--la-gold);
+  outline-offset: 2px;
+}
 h1,
 h2,
 h3,
@@ -45,12 +51,26 @@ p {
 #ui button,
 #ui input,
 #ui textarea,
+#ui .la-stick,
 #ui .la-panel,
 #ui .la-modal,
 #ui .la-guide,
+#ui .la-feedback,
 #ui .la-backdrop {
   pointer-events: auto;
 }
 .la-hide-ui #ui {
   visibility: hidden;
+}
+.la-portrait-blocked #ui {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

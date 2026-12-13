@@ -35,7 +35,18 @@ test.describe('the farm scene', () => {
     );
     expect(plots).toHaveLength(10);
     await expect(page.locator('[data-hud="coins"]')).toHaveText(/60/);
+    await expect(page.locator('[data-hud="gems"]')).toHaveText(/0/);
     await expect(page.locator('[data-hud="silo"]')).toContainText('3/50');
+    await expect(page.locator('[data-joystick="move"]')).toBeVisible();
+    await expect(page.locator('[data-button="backpack"]')).toBeVisible();
+    await expect(page.locator('[data-button="interact"]')).toBeVisible();
+    await expect(page.locator('[data-button="settings"]')).toBeVisible();
+
+    await page.locator('[data-button="backpack"]').click();
+    await expect(page.locator('.la-panel')).toContainText('Backpack');
+    await expect(page.locator('.la-panel')).toContainText('Wheat');
+    await page.locator('.la-close').click();
+    await expect(page.locator('.la-panel')).toHaveCount(0);
 
     for (const id of plots) {
       const at = await page.evaluate((target) => window.__acre.screenCenterOf(target), id);

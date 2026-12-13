@@ -1,6 +1,7 @@
 import { signal } from '@preact/signals';
 import { clearSave } from '../../game/save';
 import { sendFeedback } from '../../../shared/waitlist-client';
+import { Neutral, Smile } from '../../ui/icons';
 import type { Feature } from '../contracts';
 
 type Vote = 'fun' | 'boring';
@@ -20,7 +21,7 @@ export const demo: Feature = {
       if (sent.value) {
         return (
           <div class="la-feedback" data-feedback="sent">
-            Thanks for playing! 💚
+            Thanks for playing!
           </div>
         );
       }
@@ -54,19 +55,19 @@ export const demo: Feature = {
           <div class="la-feedback__row">
             <button
               type="button"
-              class="la-action"
+              class="la-action la-action--icon"
               data-feedback="fun"
               onClick={() => (voted.value = 'fun')}
             >
-              😊 Fun
+              <Smile size={16} /> Fun
             </button>
             <button
               type="button"
-              class="la-action"
+              class="la-action la-action--icon"
               data-feedback="boring"
               onClick={() => (voted.value = 'boring')}
             >
-              😐 Boring
+              <Neutral size={16} /> Boring
             </button>
           </div>
           <button

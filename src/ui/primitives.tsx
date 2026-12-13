@@ -1,12 +1,22 @@
 import { render } from 'preact';
-import { signal, type ReadonlySignal } from '@preact/signals';
+import { effect, signal, type ReadonlySignal } from '@preact/signals';
 import type { ComponentChild } from 'preact';
-import type { LabelSpec, PanelOptions, UiApi, UiButton } from '../features/contracts';
+import { Close, Gear } from './icons';
+import type { ActionButton, LabelSpec, PanelOptions, UiApi, UiButton } from '../features/contracts';
 
 export interface UiRoots {
+  /** The level badge and the experience bar. */
   topLeft: HTMLElement;
+  /** The task banner under the level bar. */
+  task: HTMLElement;
+  /** Coins, gems and how full the stores are. */
   topRight: HTMLElement;
-  bottom: HTMLElement;
+  /** Small round buttons: settings, and "cancel" while placing something. */
+  hudButtons: HTMLElement;
+  /** The virtual joystick at the bottom left. */
+  controlsLeft: HTMLElement;
+  /** The big buttons at the bottom right: the hand and the backpack. */
+  controlsRight: HTMLElement;
   labels: HTMLElement;
   panel: HTMLElement;
   modal: HTMLElement;
@@ -22,42 +32,57 @@ interface Toast {
   kind: ToastKind;
 }
 
-const ICON: Record<ToastKind, string> = { info: '💬', success: '✅', error: '⚠️' };
-
-function UiButtonView({ button }: { button: UiButton }) {
-  const badge = button.badge?.value ?? 0;
-  const lit = button.highlight?.value ?? false;
+function ToastIcon({ kind }: { kind: ToastKind }) {
   return (
-    <button
-      type="button"
-      class={`la-btn${lit ? ' la-btn--lit' : ''}`}
-      data-button={button.id}
-      onClick={() => button.onClick()}
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
     >
-      <span class="la-btn__icon" aria-hidden="true">
-        {button.icon}
-      </span>
-      <span class="la-btn__label">{button.label}</span>
-      {badge > 0 && <span class="la-btn__badge">{badge}</span>}
-    </button>
+      {kind === 'success' && <path d="M4.5 12.5l5 5 10-11" />}
+      {kind === 'error' && <path d="M12 3.5l9.5 16.5h-19zM12 10v4.5M12 17.5v.2" />}
+      {kind === 'info' && <path d="M4.5 5.5h15v11h-8l-4 3.5v-3.5h-3z" />}
+    </svg>
   );
 }
 
-function ButtonArea({
-  list,
-  area,
+function RoundButton({
+  label,
+  icon,
+  lit,
+  badge,
+  big,
+  attributes,
+  onClick,
 }: {
-  list: ReadonlySignal<UiButton[]>;
-  area: 'bottom' | 'topRight';
+  label: string;
+  icon: ComponentChild;
+  lit: boolean;
+  badge: number;
+  big?: boolean;
+  attributes: Record<string, string>;
+  onClick: () => void;
 }) {
   return (
-    <div class={`la-bar la-bar--${area}`}>
-      {list.value
-        .filter((button) => (button.area ?? 'bottom') === area)
-        .map((button) => (
-          <UiButtonView key={button.id} button={button} />
-        ))}
-    </div>
+    <button
+      type="button"
+      class={`la-round${big ? ' la-round--big' : ''}${lit ? ' la-round--lit' : ''}`}
+      aria-label={label}
+      title={label}
+      {...attributes}
+      onClick={onClick}
+    >
+      <span class="la-round__icon" aria-hidden="true">
+        {icon}
+      </span>
+      {badge > 0 && <span class="la-round__badge">{badge}</span>}
+    </button>
   );
 }
 
@@ -68,7 +93,9 @@ export function createUi(
   // That keeps every method safe to call from inside a signal effect: reading and then
   // writing the same signal there is rejected as a cycle.
   const buttons: UiButton[] = [];
-  const list = signal<UiButton[]>([]);
+  const buttonList = signal<UiButton[]>([]);
+  const actions: ActionButton[] = [];
+  const actionList = signal<ActionButton[]>([]);
   let openPanel: PanelOptions | null = null;
   const panelState = signal<PanelOptions | null>(null);
   const modalState = signal<ComponentChild | null>(null);
@@ -78,13 +105,19 @@ export function createUi(
   const labels = signal<LabelSpec[]>([]);
   const labelElements = new Map<string, HTMLElement>();
   const guideContent = signal<ComponentChild | null>(null);
-  let placingNow = false;
+  const placing = signal(false);
   let nextToast = 1;
 
   const showPanel = (panel: PanelOptions | null): void => {
     openPanel = panel;
     panelState.value = panel;
   };
+
+  // While something covers the scene, the joystick and the action buttons step aside.
+  effect(() => {
+    const busy = panelState.value !== null || modalState.value !== null || placing.value;
+    document.body.classList.toggle('la-ui-busy', busy);
+  });
 
   function Guide() {
     const content = guideContent.value;
@@ -110,7 +143,7 @@ export function createUi(
               aria-label="Close"
               onClick={() => showPanel(null)}
             >
-              ✕
+              <Close size={18} />
             </button>
           </header>
           <div class="la-panel__body" key={current.id}>
@@ -138,7 +171,9 @@ export function createUi(
       <div class="la-toasts" aria-live="polite">
         {toasts.value.map((toast) => (
           <div key={toast.id} class={`la-toast la-toast--${toast.kind}`}>
-            <span aria-hidden="true">{ICON[toast.kind]}</span>
+            <span aria-hidden="true">
+              <ToastIcon kind={toast.kind} />
+            </span>
             {toast.message}
           </div>
         ))}
@@ -173,8 +208,92 @@ export function createUi(
     );
   }
 
-  render(<ButtonArea list={list} area="bottom" />, roots.bottom);
-  render(<ButtonArea list={list} area="topRight" />, roots.topRight);
+  /** The small round buttons at the top right, starting with the settings gear. */
+  function HudButtons() {
+    return (
+      <div class="la-hud-buttons">
+        {buttonList.value
+          .filter((button) => (button.area ?? 'menu') === 'topRight')
+          .filter((button) => button.showWhen?.value !== false)
+          .map((button) => (
+            <RoundButton
+              key={button.id}
+              label={button.label}
+              icon={button.icon}
+              lit={button.highlight?.value === true}
+              badge={button.badge?.value ?? 0}
+              attributes={{ 'data-button': button.id, ...button.data }}
+              onClick={button.onClick}
+            />
+          ))}
+      </div>
+    );
+  }
+
+  /** The hand and the backpack, at the bottom right. */
+  function Actions() {
+    return (
+      <div class="la-actions">
+        {actionList.value.map((button) => (
+          <RoundButton
+            key={button.id}
+            label={button.label}
+            icon={button.icon}
+            big={button.size !== 'small'}
+            lit={button.highlight?.value === true}
+            badge={button.badge?.value ?? 0}
+            attributes={{ 'data-button': button.id }}
+            onClick={button.onClick}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  /** Everything the settings gear opens: the entries features have added. */
+  function SettingsSheet() {
+    const entries = buttonList.value
+      .filter((button) => (button.area ?? 'menu') === 'menu')
+      .filter((button) => button.showWhen?.value !== false);
+    return (
+      <div class="la-list la-menu">
+        {entries.map((button) => {
+          const badge = button.badge?.value ?? 0;
+          return (
+            <button
+              type="button"
+              key={button.id}
+              class="la-menu__row"
+              data-button={button.id}
+              {...button.data}
+              onClick={button.onClick}
+            >
+              <span class="la-menu__icon" aria-hidden="true">
+                {button.icon}
+              </span>
+              <span class="la-menu__label">{button.label}</span>
+              {badge > 0 && <span class="la-btn__badge">{badge}</span>}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  const openSettings = (): void =>
+    showPanel({ id: 'settings', title: 'Menu', content: <SettingsSheet /> });
+
+  buttons.push({
+    id: 'settings',
+    label: 'Settings',
+    icon: <Gear size={22} />,
+    area: 'topRight',
+    onClick: openSettings,
+  });
+  buttonList.value = [...buttons];
+
+  render(<HudButtons />, roots.hudButtons);
+  render(<Actions />, roots.controlsRight);
   render(<Panel />, roots.panel);
   render(<Modal />, roots.modal);
   render(<Toasts />, roots.toasts);
@@ -186,12 +305,38 @@ export function createUi(
       const at = buttons.findIndex((item) => item.id === button.id);
       if (at >= 0) buttons[at] = button;
       else buttons.push(button);
-      list.value = [...buttons];
+      buttonList.value = [...buttons];
       return () => {
         const index = buttons.findIndex((item) => item.id === button.id);
-        if (index >= 0) buttons.splice(index, 1);
-        list.value = [...buttons];
+        if (index <= 0) return; // the first one is the settings gear, which stays
+        buttons.splice(index, 1);
+        buttonList.value = [...buttons];
       };
+    },
+    addAction(button) {
+      const at = actions.findIndex((item) => item.id === button.id);
+      if (at >= 0) actions[at] = button;
+      else actions.push(button);
+      actionList.value = [...actions];
+      return () => {
+        const index = actions.findIndex((item) => item.id === button.id);
+        if (index >= 0) actions.splice(index, 1);
+        actionList.value = [...actions];
+      };
+    },
+    open(id) {
+      const button = buttons.find((item) => item.id === id);
+      if (button) {
+        if (button.showWhen?.value === false) return false;
+        button.onClick();
+        return true;
+      }
+      const action = actions.find((item) => item.id === id);
+      if (action) {
+        action.onClick();
+        return true;
+      }
+      return false;
     },
     panel: {
       open(options) {
@@ -280,12 +425,18 @@ export function createUi(
         guideContent.value = null;
       },
     },
+    mountTask: (content) => {
+      render(content, roots.task);
+    },
+    mountJoystick: (content) => {
+      render(content, roots.controlsLeft);
+    },
     mountFeedback: (content) => {
       render(content, roots.feedback);
     },
-    isBusy: () => openPanel !== null || modalState.value !== null || placingNow,
+    isBusy: () => openPanel !== null || modalState.value !== null || placing.value,
     setPlacing(on) {
-      placingNow = on;
+      placing.value = on;
     },
     updateLabels(placement) {
       for (const [id, element] of labelElements) {

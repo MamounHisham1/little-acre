@@ -7,10 +7,12 @@ A cozy 3D farm for your phone, built in public.
 
 ![The farm in Little Acre: ten tilled plots in two rows on a green meadow, with a farmhouse, a well, fruit trees and a wheat field around them.](site/public/img/hero.png)
 
-You inherit a small farm. You plant it, feed the animals, deliver orders, level up and
-decorate it, in five-minute visits. Everything you see is generated in code: 84 farm
-models, from a hen to a windmill, with no model files and, apart from one tree, no
-image files either.
+You inherit a small farm. You walk the meadow with your farmer, plant crops, feed the
+animals, deliver orders for Emma, level up and decorate it, in five-minute visits.
+Everything you see is generated in code: 358 procedural farm models (including 10
+characters, 30 animals, crops, buildings and decorations), with no model files and,
+apart from one tree, no image files either. The mobile app locks to horizontal
+landscape (16:9).
 
 The project is one developer working in the open, one milestone at a time. Every
 milestone says what you should be able to see and do when it is done, and how it is
@@ -33,7 +35,7 @@ Then open the address Vite prints and go to `play.html`. Useful addresses:
 | `play.html?debug=1`      | The game with frame rate, draw calls and triangles on screen             |
 | `play.html?demo=1`       | The demo: its own save, a "fun or boring" widget, no effect on your farm |
 | `play.html?quality=high` | A more detailed farm (the game's own `mobile` tier is the default)       |
-| `.` (the root page)      | The model viewer: all 84 models, one at a time                           |
+| `.` (the root page)      | The model viewer: browse species across 7 categories, one at a time      |
 
 **On an Android phone.** Every push builds a debug APK: open
 [Actions, Android](https://github.com/MamounHisham1/little-acre/actions/workflows/android.yml),
@@ -42,6 +44,9 @@ It is not on any store yet.
 
 ## What you can do today
 
+- **Walk your farm.** Steer your farmer across the meadow with the bottom-left virtual
+  joystick (or WASD / arrow keys) and tap the hand button to interact with whatever you
+  are standing next to.
 - **Grow crops.** Tap a plot, choose wheat, tomato, carrot, corn or radish, and watch it
   grow from a sprout. Crops keep growing while the game is closed, and never wither.
 - **Keep animals.** A chicken coop and, later, a pasture and a windmill: feed them,
@@ -107,10 +112,10 @@ Three ideas hold it together:
 - **Features talk through the state.** Each feature reads the state, sends actions and
   listens for events. None imports another, so each can be built and tested alone.
 - **The model library is used as it is.** It was written to show one model at a time on
-  a desktop; a whole farm cost over 3,600 draw calls a frame. The game brings that to
-  131 by merging every static mesh that shares a material and by adding a lighter
-  `mobile` detail tier. The fifteen library files themselves are untouched, and a test
-  fails if anyone edits one.
+  a desktop; a whole farm cost over 3,600 draw calls a frame. The game brings that way
+  down by merging every static mesh that shares a material and by adding a lighter
+  `mobile` detail tier. The 33 library files themselves are untouched, and a test fails
+  if anyone edits one.
 
 ## Checks
 
@@ -120,7 +125,7 @@ pnpm run test:e2e     # browser tests of the viewer, the game and the landing pa
 ```
 
 The browser tests render without a graphics card, so they are slow: about half an hour,
-plus several minutes for the viewer to show all 84 models. They start the game, the
+plus several minutes for the viewer to show its species. They start the game, the
 landing page and a throwaway waitlist service on their own.
 
 To see how heavy the scene is: `pnpm run build && pnpm run preview`, then in another

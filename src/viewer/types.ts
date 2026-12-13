@@ -6,7 +6,22 @@ import type { Group, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from 't
 
 export type QualityTier = 'high' | 'super' | 'ultra';
 
-export type Category = 'fruit' | 'veggie' | 'animal' | 'place' | 'element' | 'decor';
+export type Category =
+  | 'fruit'
+  | 'veggie'
+  | 'crop'
+  | 'animal'
+  | 'character'
+  | 'place'
+  | 'machinery'
+  | 'element'
+  | 'production'
+  | 'infra'
+  | 'market'
+  | 'decor'
+  | 'fishing'
+  | 'furniture'
+  | 'nature';
 
 export interface CameraPreset {
   theta: number;

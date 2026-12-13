@@ -419,7 +419,7 @@
       const f = i / rimSamples; // 0 = left base, 0.5 = tip, 1 = right base
       const side = f <= 0.5 ? -1 : 1;
       const v = f <= 0.5 ? f * 2 : (1 - f) * 2;
-      const env = Math.pow(Math.sin(Math.pow(v, 0.68) * Math.PI), pointiness);
+      const env = Math.pow(Math.max(0, Math.sin(Math.pow(v, 0.68) * Math.PI)), pointiness);
       const baseTaper = 0.42 + 0.58 * HP.smoothstep(HP.clamp(v * 3.2, 0, 1));
       const rx = side * width * 0.5 * env * baseTaper;
       const ry = v * len;

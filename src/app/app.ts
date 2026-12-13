@@ -1,9 +1,12 @@
+import { h } from 'preact';
 import { effect } from '@preact/signals';
 import { clearSave, createInitialState, loadState, saveState, type GameState } from '../game';
 import type { FeatureContext } from '../features/contracts';
 import { features } from '../features';
+import { Expand } from '../ui/icons';
 import { createUi, type UiRoots } from '../ui/primitives';
 import { mountHud } from '../ui/shell/hud';
+import { installLandscapeGuard, requestLandscapeFullscreen } from '../ui/shell/landscape';
 import type { WorldApi } from '../world/api';
 import { createWorld, type GameQuality } from '../world/world';
 import { createAnalytics } from './analytics';
@@ -63,12 +66,17 @@ export function createApp(opts: AppOptions): App {
     },
   };
 
+  installLandscapeGuard(document.getElementById('rotate'));
+
   const store = createStore(initial);
   const world = createWorld(opts.canvas, { quality: opts.quality, lite: opts.lite });
   const roots: UiRoots = {
     topLeft: element('hud-top-left'),
+    task: element('task-root'),
     topRight: element('hud-top-right'),
-    bottom: element('hud-bottom'),
+    hudButtons: element('hud-buttons'),
+    controlsLeft: element('controls-left'),
+    controlsRight: element('controls-right'),
     labels: element('labels'),
     panel: element('panel-root'),
     modal: element('modal-root'),
@@ -77,7 +85,7 @@ export function createApp(opts: AppOptions): App {
     feedback: element('feedback-root'),
   };
   const ui = createUi(roots);
-  mountHud(store.state, roots.topLeft);
+  mountHud(store.state, { topLeft: roots.topLeft, topRight: roots.topRight }, ui);
   const analytics = createAnalytics({ demo: opts.demo, sessionId: sessionId(opts.demo) });
 
   const frames: Array<(dt: number, t: number) => void> = [];
@@ -107,6 +115,20 @@ export function createApp(opts: AppOptions): App {
     now: () => Date.now(),
   };
   for (const feature of features) feature.mount(ctx);
+
+  // Full-screen landscape shortcut inside the Settings menu (helpful in mobile browsers).
+  ui.addButton({
+    id: 'fullscreen',
+    label: 'Full screen',
+    icon: h(Expand, { size: 20 }),
+    area: 'menu',
+    onClick: () => {
+      ui.panel.close('settings');
+      void requestLandscapeFullscreen().then((ok) => {
+        if (!ok) ui.toast('Rotate your phone sideways for full-screen landscape.');
+      });
+    },
+  });
 
   // ---- Saving: a second after any change, every ten seconds, and when the page goes away.
   let dirty = false;

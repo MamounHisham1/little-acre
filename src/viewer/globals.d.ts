@@ -40,10 +40,19 @@ declare global {
     } & Record<string, unknown>;
     FRUIT_SPECIES: Record<string, HPRegistryEntry>;
     VEGGIE_SPECIES: Record<string, HPRegistryEntry>;
+    CROP_SPECIES?: Record<string, HPRegistryEntry>;
     ANIMAL_SPECIES: Record<string, HPRegistryEntry>;
+    CHARACTER_SPECIES?: Record<string, HPRegistryEntry>;
     PLACE_SPECIES: Record<string, HPRegistryEntry>;
+    MACHINERY_SPECIES?: Record<string, HPRegistryEntry>;
     ELEMENT_SPECIES: Record<string, HPRegistryEntry>;
+    PRODUCTION_SPECIES?: Record<string, HPRegistryEntry>;
+    INFRA_SPECIES?: Record<string, HPRegistryEntry>;
+    MARKET_SPECIES?: Record<string, HPRegistryEntry>;
     DECOR_SPECIES: Record<string, HPRegistryEntry>;
+    FISHING_SPECIES?: Record<string, HPRegistryEntry>;
+    FURNITURE_SPECIES?: Record<string, HPRegistryEntry>;
+    NATURE_SPECIES?: Record<string, HPRegistryEntry>;
     __TREE_APP__?: {
       selectSpecies(id: string, snapImmediate?: boolean): Promise<void>;
       orbit: Record<string, unknown>;

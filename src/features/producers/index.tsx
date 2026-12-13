@@ -6,6 +6,7 @@ import { PRODUCERS, type ProducerKind } from '../../data/producers';
 import type { GoodsId } from '../../game/types';
 import { count, formatGoods, hasAll } from '../../game/inventory';
 import { formatDuration } from '../../ui/format';
+import { Clock, GoodIcon } from '../../ui/icons';
 import type { Feature, FeatureContext, LabelSpec } from '../contracts';
 import type { ModelHandle } from '../../world/api';
 
@@ -38,7 +39,7 @@ export const producers: Feature = {
         const placements: Array<[species: string, x: number, z: number, fit?: number]> = [
           [producer.kind, home.x, home.z, FIT[producer.kind]],
           ...def.models.slice(1).map((species, at) => {
-            const offsetX = (at - (def.models.length - 2) / 2) * 1.3;
+            const offsetX = (at - (def.models.length - 2) / 2) * 1.4;
             return [species, home.x + offsetX, home.z + 3.1] as [string, number, number];
           }),
         ];
@@ -112,7 +113,7 @@ export const producers: Feature = {
               return (
                 <div class="la-row" key={id}>
                   <span class="la-row__icon" aria-hidden="true">
-                    {id === 'corn' ? '🌽' : '🌾'}
+                    <GoodIcon id={id as GoodsId} size={24} />
                   </span>
                   <span class="la-row__text">
                     <span class="la-row__title">{GOODS[id as GoodsId].name}</span>
@@ -125,7 +126,7 @@ export const producers: Feature = {
             })}
             <div class="la-row la-row--wide">
               <span class="la-row__icon" aria-hidden="true">
-                ⏱️
+                <Clock size={22} />
               </span>
               <span class="la-row__text">
                 <span class="la-row__title">Takes {formatDuration(def.durationMs)}</span>

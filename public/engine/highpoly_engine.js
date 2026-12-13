@@ -498,8 +498,10 @@
     geo.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
     geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
     if (colors) geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    const idxArr = (indices.length > 65535 || vCount > 65535) ? new Uint32Array(indices) : new Uint16Array(indices);
+    const idxArr = vCount > 65535 ? new Uint32Array(indices) : new Uint16Array(indices);
     geo.setIndex(new THREE.BufferAttribute(idxArr, 1));
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
     geo.userData.hpUpgraded = true;
     return geo;
   }
@@ -527,8 +529,9 @@
 
   // ---------- True Chamfered/Rounded Beveled Box Geometry ----------
   function createBeveledBox(w = 1, h = 1, d = 1, radius, bevelSegs = 2, sx = 1, sy = 1, sz = 1) {
-    const minDim = Math.min(Math.abs(w), Math.abs(h), Math.abs(d));
-    const maxDim = Math.max(Math.abs(w), Math.abs(h), Math.abs(d));
+    w = Math.abs(w); h = Math.abs(h); d = Math.abs(d);
+    const minDim = Math.min(w, h, d);
+    const maxDim = Math.max(w, h, d);
     if (minDim < 1e-4) return new Orig.BoxGeometry(w, h, d, sx, sy, sz);
     const r = radius !== undefined
       ? Math.min(radius, minDim * 0.44)
@@ -612,18 +615,29 @@
     };
 
     const hw = w * 0.5, hh = h * 0.5, hd = d * 0.5;
-    addFace(ax, ay, (u, v) => [u, v, hd], w, h);                          // +Z
-    addFace(ax.slice().reverse(), ay, (u, v) => [u, v, -hd], w, h);       // -Z
-    addFace(az.slice().reverse(), ay, (u, v) => [hw, v, u], d, h);        // +X
-    addFace(az, ay, (u, v) => [-hw, v, u], d, h);                         // -X
-    addFace(ax, az.slice().reverse(), (u, v) => [u, hh, v], w, d);        // +Y
-    addFace(ax, az, (u, v) => [u, -hh, v], w, d);                         // -Y
+    const faceGroups = [];
+    const pushFace = (matIdx, uArr, vArr, mapFn, uSpan, vSpan) => {
+      const start = indices.length;
+      addFace(uArr, vArr, mapFn, uSpan, vSpan);
+      faceGroups.push([start, indices.length - start, matIdx]);
+    };
+    pushFace(0, az.slice().reverse(), ay, (u, v) => [hw, v, u], d, h);    // +X
+    pushFace(1, az, ay, (u, v) => [-hw, v, u], d, h);                     // -X
+    pushFace(2, ax, az.slice().reverse(), (u, v) => [u, hh, v], w, d);    // +Y
+    pushFace(3, ax, az, (u, v) => [u, -hh, v], w, d);                     // -Y
+    pushFace(4, ax, ay, (u, v) => [u, v, hd], w, h);                      // +Z
+    pushFace(5, ax.slice().reverse(), ay, (u, v) => [u, v, -hd], w, h);   // -Z
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
     geo.setIndex(indices);
+    for (const [start, count, matIdx] of faceGroups) {
+      geo.addGroup(start, count, matIdx);
+    }
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
     geo.type = "BoxGeometry";
     geo.parameters = { width: w, height: h, depth: d, widthSegments: nx, heightSegments: ny, depthSegments: nz };
     geo.userData.hpUpgraded = true;
@@ -672,6 +686,30 @@
       nAttr.setXYZ(c, nx / nl, ny / nl, nz / nl);
     }
     nAttr.needsUpdate = true;
+    // Regroup triangle indices into standard CylinderGeometry material slots (0:side, 1:top, 2:bottom)
+    const sideIdx = [];
+    const topIdx = [];
+    const botIdx = [];
+    const topFlatStart = pLen - 2; // last segment connects inner top rim to axis center
+    for (let i = 0; i < radialSegs; i++) {
+      for (let j = 0; j < pLen - 1; j++) {
+        const a = i * pLen + j;
+        const bIdx = (i + 1) * pLen + j;
+        const c = (i + 1) * pLen + (j + 1);
+        const d = i * pLen + (j + 1);
+        const target = j === 0 ? botIdx : (j >= topFlatStart ? topIdx : sideIdx);
+        target.push(a, bIdx, d, bIdx, c, d);
+      }
+    }
+    const mergedIdx = sideIdx.concat(topIdx, botIdx);
+    const cylIdxArr = geo.attributes.position.count > 65535 ? new Uint32Array(mergedIdx) : new Uint16Array(mergedIdx);
+    geo.setIndex(new THREE.BufferAttribute(cylIdxArr, 1));
+    geo.clearGroups();
+    geo.addGroup(0, sideIdx.length, 0);
+    geo.addGroup(sideIdx.length, topIdx.length, 1);
+    geo.addGroup(sideIdx.length + topIdx.length, botIdx.length, 2);
+    geo.computeBoundingBox();
+    geo.computeBoundingSphere();
     geo.type = "CylinderGeometry";
     geo.parameters = { radiusTop: rt, radiusBottom: rb, height: h, radialSegments: radialSegs, heightSegments: heightSegs, openEnded: false };
     geo.userData.hpUpgraded = true;
@@ -1190,12 +1228,16 @@
     return res;
   }
 
-  // Upgrade materials & subtle height/normal vertex AO on any finished asset group
+  // Upgrade materials, PBR reflection balance & safe vertex AO on any finished asset group
   function enhanceAssetGroup(group, opts = {}) {
     if (!group || group.userData.__hpEnhanced) return group;
     group.userData.__hpEnhanced = true;
     const seenMats = new Set();
     const seenGeos = new Set();
+    const geoUseCount = new Map();
+    const blockedVColMats = new Set();
+    const matHasNoUV = new Set();
+    const mirroredMats = new WeakMap();
 
     group.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(group);
@@ -1206,88 +1248,174 @@
     const applyAO = opts.vertexAO !== false;
     const cat = opts.category || "default";
 
+    // Pass 1: count geometry reuse and block vertexColors on any shared material that touches an ineligible mesh
+    const meshes = [];
     group.traverse((obj) => {
       if (!obj.isMesh || !obj.geometry || !obj.material) return;
+      meshes.push(obj);
+      const g = obj.geometry;
+      geoUseCount.set(g, (geoUseCount.get(g) || 0) + 1);
+    });
+
+    for (const obj of meshes) {
+      const g = obj.geometry;
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      let canVCol = applyAO && !obj.isInstancedMesh && !obj.geometry.attributes.color;
+      const pos = g.attributes.position;
+      const meshEligible = applyAO && !obj.isInstancedMesh && pos && g.attributes.normal &&
+        !g.attributes.color && !g.userData.hpShared && pos.count <= 40000 && geoUseCount.get(g) === 1;
+      const hasUV = !!g.attributes.uv;
+      for (const m of mats) {
+        if (!m) continue;
+        if (!hasUV) matHasNoUV.add(m);
+        if (!meshEligible || m.vertexColors || m.transparent || m.alphaTest > 0 ||
+            (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.08) ||
+            (m.userData && (m.userData.hpNoVCol || m.userData.hpSharedMat))) {
+          blockedVColMats.add(m);
+        }
+      }
+    }
+
+    // Pass 2: calibrate PBR materials, protect mirrored scales & bounds, and bake safe vertex AO
+    for (const obj of meshes) {
+      const g = obj.geometry;
+      if (!g.boundingBox) g.computeBoundingBox();
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      let mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+
+      // Protect FrontSide meshes mirrored via negative scale from inside-out backface culling
+      if (!obj.isInstancedMesh && obj.matrixWorld.determinant() < -1e-9) {
+        const fixMirror = (m) => {
+          if (!m || m.side === THREE.DoubleSide) return m;
+          let clone = mirroredMats.get(m);
+          if (!clone) {
+            clone = m.clone();
+            clone.side = THREE.DoubleSide;
+            clone.userData = Object.assign({}, m.userData);
+            mirroredMats.set(m, clone);
+          }
+          return clone;
+        };
+        obj.material = Array.isArray(obj.material) ? obj.material.map(fixMirror) : fixMirror(obj.material);
+        mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      }
+
+      let canVCol = applyAO && !obj.isInstancedMesh && g.attributes.position && g.attributes.normal &&
+        !g.attributes.color && !g.userData.hpShared && g.attributes.position.count <= 40000 && geoUseCount.get(g) === 1;
 
       for (const m of mats) {
         if (!m) continue;
-        if (m.transparent || m.alphaTest > 0 || (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.08)) {
-          canVCol = false;
+        if (blockedVColMats.has(m)) canVCol = false;
+
+        // Guard against any pre-existing vertexColors=true material paired with a geometry lacking color attribute
+        if (m.vertexColors && !g.attributes.color && g.attributes.position) {
+          const ones = new Float32Array(g.attributes.position.count * 3);
+          ones.fill(1.0);
+          g.setAttribute("color", new THREE.BufferAttribute(ones, 3));
         }
-        if (m.userData && m.userData.hpMatDone) continue;
+
         if (seenMats.has(m)) continue;
         seenMats.add(m);
+        m.userData = m.userData || {};
 
-        if (m.isMeshStandardMaterial && !m.normalMap && !m.bumpMap) {
-          if (m.map && m.alphaTest === 0 && !m.transparent) {
-            const pbr = derivePBRFromMap(m.map, {
-              strength: cat === "places" ? 2.8 : (cat === "veggies" ? 1.8 : 2.1),
-              roughBase: clamp(m.roughness ?? 0.85, 0.22, 0.96),
-              roughSpread: 0.20
-            });
-            if (pbr) {
-              m.normalMap = pbr.normalMap;
-              m.normalScale.set(cat === "places" ? 0.72 : 0.55, cat === "places" ? 0.72 : 0.55);
-              if (!m.roughnessMap && (m.roughness ?? 0.8) > 0.35) {
-                m.roughnessMap = pbr.roughnessMap;
-                m.roughness = 1.0;
+        if (!m.userData.hpMatDone) {
+          const baseRough = m.roughness ?? 0.85;
+          if (m.isMeshStandardMaterial && !m.normalMap && !m.bumpMap && !matHasNoUV.has(m)) {
+            if (m.map && m.alphaTest === 0 && !m.transparent) {
+              const pbr = derivePBRFromMap(m.map, {
+                strength: cat === "places" ? 2.5 : (cat === "veggies" ? 1.6 : 1.9),
+                roughBase: clamp(baseRough, 0.30, 0.97),
+                roughSpread: 0.20
+              });
+              if (pbr) {
+                m.normalMap = pbr.normalMap;
+                m.normalScale.set(cat === "places" ? 0.65 : 0.48, cat === "places" ? 0.65 : 0.48);
+                if (!m.roughnessMap && baseRough > 0.35) {
+                  m.roughnessMap = pbr.roughnessMap;
+                  m.roughness = 1.0;
+                }
+                m.userData.hpBaseRough = baseRough;
+                m.needsUpdate = true;
               }
+            } else if (!m.map && !m.transparent && m.alphaTest === 0) {
+              const isMetal = (m.metalness ?? 0) >= 0.35;
+              const kind = isMetal ? "metal" : (cat === "places" ? "stone" : (cat === "elements" ? "wood" : "default"));
+              const micro = getMicroPBR(kind, 3, 3);
+              m.normalMap = micro.normalMap;
+              m.normalScale.set(isMetal ? 0.14 : 0.18, isMetal ? 0.14 : 0.18);
               m.needsUpdate = true;
             }
-          } else if (!m.map && !m.transparent && m.alphaTest === 0) {
-            const isMetal = (m.metalness ?? 0) >= 0.35;
-            const kind = isMetal ? "metal" : (cat === "places" ? "stone" : (cat === "elements" ? "wood" : "default"));
-            const micro = getMicroPBR(kind, 3, 3);
-            m.normalMap = micro.normalMap;
-            m.normalScale.set(isMetal ? 0.16 : 0.22, isMetal ? 0.16 : 0.22);
-            m.needsUpdate = true;
           }
+          if (m.map && m.map.isCanvasTexture) {
+            m.map.anisotropy = 8;
+          }
+          m.userData.hpMatDone = true;
         }
-        if (m.map && m.map.isCanvasTexture) {
-          m.map.anisotropy = 8;
+
+        // Balance PBR reflections & clearcoat so opaque surfaces look solid and matte-natural rather than glassy
+        if (m.isMeshStandardMaterial && !m.userData.hpPbrCalibrated) {
+          const rEff = m.userData.hpBaseRough ?? (m.roughness ?? 0.8);
+          const metal = m.metalness ?? 0;
+          const cc = m.clearcoat ?? 0;
+          if (m.transparent) {
+            if (!m.userData.hpKeepEnv) {
+              m.envMapIntensity = Math.min(m.envMapIntensity ?? 1.0, 0.82);
+            }
+            if ((m.opacity ?? 1.0) < 0.72) {
+              m.depthWrite = false;
+            }
+          } else if (metal >= 0.45) {
+            if (!m.userData.hpKeepEnv) {
+              m.envMapIntensity = Math.min(m.envMapIntensity ?? 1.0, 0.88);
+            }
+            if (cc > 0.25) {
+              m.clearcoat = cc * 0.45;
+              m.clearcoatRoughness = Math.max(m.clearcoatRoughness ?? 0.2, 0.26);
+            }
+          } else {
+            const isEyeOrWet = rEff <= 0.20 && cc >= 0.85;
+            if (!m.userData.hpKeepEnv) {
+              const cap = isEyeOrWet ? 0.62 : (rEff >= 0.65 ? 0.30 : (rEff >= 0.42 ? 0.38 : 0.48));
+              m.envMapIntensity = Math.min(m.envMapIntensity ?? 1.0, cap);
+            }
+            if (!isEyeOrWet && cc > 0.20) {
+              m.clearcoat = cc * 0.38;
+              m.clearcoatRoughness = Math.max(m.clearcoatRoughness ?? 0.22, 0.30);
+            }
+          }
+          m.userData.hpPbrCalibrated = true;
         }
-        if (m.isMeshStandardMaterial && !m.envMapIntensity) {
-          m.envMapIntensity = (m.metalness ?? 0) > 0.3 ? 1.15 : 0.68;
-        }
-        m.userData = m.userData || {};
-        m.userData.hpMatDone = true;
       }
 
-      // Gentle ground-contact + directional cavity darkening via vertex colors on unique non-shared opaque meshes
-      const g = obj.geometry;
-      if (canVCol && !seenGeos.has(g) && g.attributes.position && g.attributes.normal && !g.userData.hpShared) {
+      // Gentle ground-contact + directional cavity darkening via vertex colors (strictly safe shared-mat pass)
+      if (canVCol && !seenGeos.has(g)) {
         seenGeos.add(g);
         const pos = g.attributes.position;
         const nrm = g.attributes.normal;
-        if (pos.count <= 40000) {
-          const cols = new Float32Array(pos.count * 3);
-          const mw = obj.matrixWorld.elements;
-          const nm = new THREE.Matrix3().getNormalMatrix(obj.matrixWorld).elements;
-          for (let i = 0; i < pos.count; i++) {
-            const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-            const wy = mw[1] * x + mw[5] * y + mw[9] * z + mw[13];
-            const nx = nrm.getX(i), ny = nrm.getY(i), nz = nrm.getZ(i);
-            const wny = clamp(nm[1] * nx + nm[4] * ny + nm[7] * nz, -1, 1);
-            const hFrac = clamp((wy - minY) / (heightSpan * 0.28), 0, 1);
-            const groundShade = 0.80 + 0.20 * smoothstep(hFrac);
-            const underShade = 0.86 + 0.14 * (wny * 0.5 + 0.5);
-            const ao = groundShade * underShade;
-            cols[i * 3] = ao;
-            cols[i * 3 + 1] = ao;
-            cols[i * 3 + 2] = ao;
-          }
-          g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-          for (const m of mats) {
-            if (m && !m.vertexColors) {
-              m.vertexColors = true;
-              m.needsUpdate = true;
-            }
+        const cols = new Float32Array(pos.count * 3);
+        const mw = obj.matrixWorld.elements;
+        const nm = new THREE.Matrix3().getNormalMatrix(obj.matrixWorld).elements;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+          const wy = mw[1] * x + mw[5] * y + mw[9] * z + mw[13];
+          const nx = nrm.getX(i), ny = nrm.getY(i), nz = nrm.getZ(i);
+          const wny = clamp(nm[1] * nx + nm[4] * ny + nm[7] * nz, -1, 1);
+          const hFrac = clamp((wy - minY) / (heightSpan * 0.28), 0, 1);
+          const groundShade = 0.80 + 0.20 * smoothstep(hFrac);
+          const underShade = 0.86 + 0.14 * (wny * 0.5 + 0.5);
+          const ao = groundShade * underShade;
+          cols[i * 3] = ao;
+          cols[i * 3 + 1] = ao;
+          cols[i * 3 + 2] = ao;
+        }
+        g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+        for (const m of mats) {
+          if (m && !m.vertexColors) {
+            m.vertexColors = true;
+            m.needsUpdate = true;
           }
         }
       }
-    });
+    }
 
     return group;
   }

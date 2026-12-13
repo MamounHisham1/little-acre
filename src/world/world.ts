@@ -19,6 +19,9 @@ const CAMERA = { minPhi: 0.42, maxPhi: 1.32, minRadius: 7, maxRadius: 46, target
 const SCENERY: ReadonlyArray<{ id: string; x: number; z: number; rotY?: number; fit?: number }> = [
   { id: 'farmhouse', x: -10, z: -6, rotY: 0.5 },
   { id: 'water_well', x: -6, z: -5.4 },
+  { id: 'dog', x: -7.5, z: -4.0, rotY: 0.8 },
+  { id: 'order_board', x: -2.5, z: -4.8, rotY: 0.35 },
+  { id: 'oak_tree', x: -13.2, z: -8.6 },
   { id: 'pear', x: -13.2, z: -0.5 },
   { id: 'cherry', x: 3.4, z: -8.2 },
   { id: 'wheatfield', x: 11, z: 4, fit: 7 },
@@ -272,21 +275,13 @@ export function createWorld(
     return handle;
   }
 
-  // ---- Camera.
-  const aspect = () => window.innerWidth / Math.max(1, window.innerHeight);
-  const home = () => {
-    const ratio = aspect();
-    const radius = ratio < 0.75 ? 25 : ratio < 1.1 ? 20 : ratio < 1.6 ? 15 : 15.5;
-    // On a tall screen the plots would sit high above a stretch of empty meadow, so the
-    // camera looks a little further forward there.
-    const ahead = ratio < 0.75 ? 2.2 : -0.6;
-    return {
-      target: [0, CAMERA.targetY, ahead] as [number, number, number],
-      theta: 0,
-      phi: 1,
-      radius,
-    };
-  };
+  // ---- Camera (landscape-first: the game runs horizontally on mobile and desktop).
+  const home = () => ({
+    target: [0, CAMERA.targetY, 0.2] as [number, number, number],
+    theta: 0,
+    phi: 1.0,
+    radius: 15.2,
+  });
 
   function clampGoals(): void {
     orbit.goalPhi = clamp(orbit.goalPhi, CAMERA.minPhi, CAMERA.maxPhi);
@@ -534,6 +529,24 @@ export function createWorld(
         clampGoals();
         orbit.snap();
       }
+    },
+    panTo(position) {
+      orbit.goalTarget.x = position.x;
+      orbit.goalTarget.z = position.z;
+    },
+    cameraYaw: () => orbit.theta,
+    activateTarget(targetId) {
+      const box = pickables.get(targetId);
+      if (!box) return;
+      setHighlight(targetId);
+      const center = pickBoxes.get(targetId)?.getCenter(new THREE.Vector3());
+      const screen = center ? project(center) : null;
+      tap.value = {
+        targetId,
+        screenX: screen?.x ?? window.innerWidth / 2,
+        screenY: screen?.y ?? window.innerHeight / 2,
+        ground: { x: box.position.x, y: FARM.groundY, z: box.position.z },
+      };
     },
     resetCamera: () => resetCamera(false),
     lookFrom(target, radius) {

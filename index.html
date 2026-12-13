@@ -432,7 +432,8 @@
       <div class="cat-tabs">
         <button class="cat-btn active" id="tab-trees" type="button">Fruits (12)</button>
         <button class="cat-btn" id="tab-veggies" type="button">Vegetables (12)</button>
-        <button class="cat-btn" id="tab-animals" type="button">Animals (15)</button>
+        <button class="cat-btn" id="tab-animals" type="button">Animals (30)</button>
+        <button class="cat-btn" id="tab-characters" type="button">Characters (10)</button>
         <button class="cat-btn" id="tab-places" type="button">Buildings &amp; Lands (15)</button>
         <button class="cat-btn" id="tab-elements" type="button">Elements (15)</button>
         <button class="cat-btn" id="tab-decor" type="button">Decorations (15)</button>
@@ -445,6 +446,24 @@
     </div>
     <div id="error-banner"></div>
 
+    <script>
+      if (
+        typeof CanvasRenderingContext2D !== 'undefined' &&
+        !CanvasRenderingContext2D.prototype.roundRect
+      ) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+          var a = Array.isArray(r) ? r[0] : r || 0;
+          a = Math.max(0, Math.min(a, Math.abs(w) / 2, Math.abs(h) / 2));
+          this.moveTo(x + a, y);
+          this.arcTo(x + w, y, x + w, y + h, a);
+          this.arcTo(x + w, y + h, x, y + h, a);
+          this.arcTo(x, y + h, x, y, a);
+          this.arcTo(x, y, x + w, y, a);
+          this.closePath();
+          return this;
+        };
+      }
+    </script>
     <script src="./vendor/three.min.js"></script>
     <script src="./engine/highpoly_engine.js"></script>
     <script src="./models/trees.js"></script>
@@ -461,6 +480,23 @@
     <script src="./models/elements_b.js"></script>
     <script src="./models/decor_a.js"></script>
     <script src="./models/decor_b.js"></script>
+    <script src="./models/fruits_extra.js"></script>
+    <script src="./models/veggies_extra.js"></script>
+    <script src="./models/crops.js"></script>
+    <script src="./models/animals_extra_mammals.js"></script>
+    <script src="./models/animals_extra_birds.js"></script>
+    <script src="./models/characters_a.js"></script>
+    <script src="./models/characters_b.js"></script>
+    <script src="./models/buildings_extra.js"></script>
+    <script src="./models/machinery.js"></script>
+    <script src="./models/tools_extra.js"></script>
+    <script src="./models/production.js"></script>
+    <script src="./models/infrastructure.js"></script>
+    <script src="./models/market_transport.js"></script>
+    <script src="./models/decor_extra.js"></script>
+    <script src="./models/fishing.js"></script>
+    <script src="./models/furniture.js"></script>
+    <script src="./models/nature.js"></script>
     <script type="module" src="/src/viewer/main.ts"></script>
   </body>
 </html>

@@ -17,7 +17,7 @@ function withOwnedShop() {
 
 describe('content tables', () => {
   it('reference only species that exist in the model library', () => {
-    expect(SPECIES.size).toBe(84);
+    expect(SPECIES.size).toBe(109);
     const used = [
       ...Object.values(CROPS).map((crop) => crop.visual),
       ...Object.values(PRODUCERS).flatMap((producer) => producer.models),

@@ -6,7 +6,7 @@ import type { ProducerKind } from '../../data/producers';
 import { priceFor, SHOP, shopItem, type ShopItem, type ShopItemKind } from '../../data/shop';
 import type { GameState } from '../../game/types';
 import { formatDuration } from '../../ui/format';
-import { GOODS_ICON } from '../../ui/icons';
+import { Basket, Close, ShopItemIcon } from '../../ui/icons';
 import type { Feature, FeatureContext } from '../contracts';
 import type { ModelHandle, TapEvent } from '../../world/api';
 
@@ -28,22 +28,6 @@ const KIND_FOR: Record<Tab, ShopItemKind> = {
   storage: 'storageUpgrade',
 };
 
-const ICON: Record<string, string> = {
-  coop: '🐔',
-  pasture: '🐄',
-  windmill: '🌬️',
-  sunflower_patch: '🌻',
-  wildflower_bed: '🌸',
-  birdbath: '🐦',
-  picket_arbor: '🪑',
-  hedge_topiary: '🌳',
-  white_gazebo: '🏛️',
-  fountain: '⛲',
-  garden_arch: '🌹',
-  'upgrade-barn': '📦',
-  'upgrade-silo': '🏗️',
-};
-
 /** The coin shop (M8) and placing decorations (M13). */
 export const shop: Feature = {
   id: 'shop',
@@ -57,11 +41,14 @@ export const shop: Feature = {
     let removeCancel: (() => void) | null = null;
 
     const tourDone = computed(() => state.value.onboarding.step === 'done');
-    effect(() =>
-      tourDone.value
-        ? ui.addButton({ id: 'shop', label: 'Shop', icon: '🛒', onClick: open })
-        : undefined,
-    );
+    ui.addButton({
+      id: 'shop',
+      label: 'Shop',
+      icon: <Basket size={20} />,
+      area: 'menu',
+      showWhen: tourDone,
+      onClick: open,
+    });
 
     // ---- Every decoration on the farm has a model and a tap target.
     const stillThere = (id: string): boolean =>
@@ -91,8 +78,6 @@ export const shop: Feature = {
               if (!stillThere(decoration.id)) handle.remove();
               else {
                 models.set(decoration.id, handle);
-                // The model is what gives the decoration its tap target, so it must be
-                // registered the moment the model is there, not at the next state change.
                 syncDecoration(decoration.id);
               }
             })
@@ -144,7 +129,7 @@ export const shop: Feature = {
       removeCancel = ui.addButton({
         id: 'cancel-place',
         label: 'Cancel',
-        icon: '✕',
+        icon: <Close size={20} />,
         area: 'topRight',
         onClick: stopMoving,
       });
@@ -157,8 +142,6 @@ export const shop: Feature = {
       ghost.group.position.set(snapped.x, 0, snapped.z);
     });
 
-    // The tap that puts a decoration down is spent on that. It must not also open the
-    // panel of the decoration that was just standing under the finger.
     let placingTap: TapEvent | null = null;
 
     onTap(world, (tapped) => {
@@ -264,7 +247,7 @@ export const shop: Feature = {
       return (
         <div class="la-row" data-item={item.id}>
           <span class="la-row__icon" aria-hidden="true">
-            {ICON[item.id] ?? GOODS_ICON[item.ref as CropId] ?? '🌱'}
+            <ShopItemIcon itemId={item.id} kind={item.kind} refId={item.ref} size={24} />
           </span>
           <span class="la-row__text">
             <span class="la-row__title">{item.name}</span>

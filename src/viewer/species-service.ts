@@ -1,17 +1,11 @@
 /**
  * SpeciesService (CONTRACTS.md section 6): builds each species once per quality
  * tier via the classic-script registries, then hands out clones whose animation
- * records are rebound to the clone. Strict-clean TypeScript on purpose; the
- * untyped library surface it touches is declared in globals.d.ts.
+ * records are rebound to the clone. Covers all 15 registries from the model library.
  */
 import type { Group, Object3D } from 'three';
 import type { HPRegistryEntry } from './globals.d';
-import {
-  CONTRACT_CATEGORY,
-  speciesOrder,
-  type SpeciesMeta,
-  type ViewerCategory,
-} from './species-registry';
+import { CONTRACT_CATEGORY, speciesOrder, type ViewerCategory } from './species-registry';
 import type { CameraPreset, Category, ModelInstance, SpeciesService } from './types';
 
 interface BuiltTemplate {
@@ -21,17 +15,43 @@ interface BuiltTemplate {
   idleParts: unknown[];
 }
 
+interface ResolvedSpecies {
+  id: string;
+  name: string;
+  hpCat: string;
+  category: Category;
+  entry?: HPRegistryEntry;
+}
+
+const REGISTRY_SOURCES: ReadonlyArray<{
+  hpCat: string;
+  category: Category;
+  get: () => Record<string, HPRegistryEntry> | undefined;
+}> = [
+  { hpCat: 'trees', category: 'fruit', get: () => window.FRUIT_SPECIES },
+  { hpCat: 'veggies', category: 'veggie', get: () => window.VEGGIE_SPECIES },
+  { hpCat: 'crops', category: 'crop', get: () => window.CROP_SPECIES },
+  { hpCat: 'animals', category: 'animal', get: () => window.ANIMAL_SPECIES },
+  { hpCat: 'characters', category: 'character', get: () => window.CHARACTER_SPECIES },
+  { hpCat: 'places', category: 'place', get: () => window.PLACE_SPECIES },
+  { hpCat: 'machinery', category: 'machinery', get: () => window.MACHINERY_SPECIES },
+  { hpCat: 'elements', category: 'element', get: () => window.ELEMENT_SPECIES },
+  { hpCat: 'production', category: 'production', get: () => window.PRODUCTION_SPECIES },
+  { hpCat: 'infra', category: 'infra', get: () => window.INFRA_SPECIES },
+  { hpCat: 'market', category: 'market', get: () => window.MARKET_SPECIES },
+  { hpCat: 'decor', category: 'decor', get: () => window.DECOR_SPECIES },
+  { hpCat: 'fishing', category: 'fishing', get: () => window.FISHING_SPECIES },
+  { hpCat: 'furniture', category: 'furniture', get: () => window.FURNITURE_SPECIES },
+  { hpCat: 'nature', category: 'nature', get: () => window.NATURE_SPECIES },
+];
+
 let instanceCounter = 0;
 
 export function createSpeciesService(): SpeciesService & { clearTemplates(): void } {
   /** Cache key: `${tier}:${id}` — one template per species per quality tier. */
   const templates = new Map<string, BuiltTemplate>();
 
-  function metaOf(id: string): SpeciesMeta | undefined {
-    return speciesOrder.find((s) => s.id === id);
-  }
-
-  function registryFor(cat: ViewerCategory): Record<string, HPRegistryEntry> {
+  function registryForCat(cat: ViewerCategory): Record<string, HPRegistryEntry> | undefined {
     switch (cat) {
       case 'trees':
         return window.FRUIT_SPECIES;
@@ -39,6 +59,8 @@ export function createSpeciesService(): SpeciesService & { clearTemplates(): voi
         return window.VEGGIE_SPECIES;
       case 'animals':
         return window.ANIMAL_SPECIES;
+      case 'characters':
+        return window.CHARACTER_SPECIES;
       case 'places':
         return window.PLACE_SPECIES;
       case 'elements':
@@ -48,14 +70,37 @@ export function createSpeciesService(): SpeciesService & { clearTemplates(): voi
     }
   }
 
-  function buildTemplate(meta: SpeciesMeta): BuiltTemplate {
-    const registry = registryFor(meta.cat);
-    const entry = registry[meta.id];
-    if (!entry) throw new Error(`species ${meta.id} is not in the ${meta.cat} registry`);
-    // Exactly what the viewer has always done: build inside the engine's category
-    // context, then enhance the group for that category.
-    const built = window.HP.withContext(meta.cat, () => entry.build());
-    window.HP.enhanceAssetGroup(built.group, { category: meta.cat });
+  function resolve(id: string): ResolvedSpecies | undefined {
+    const meta = speciesOrder.find((s) => s.id === id);
+    if (meta) {
+      return {
+        id: meta.id,
+        name: meta.name,
+        hpCat: meta.cat,
+        category: CONTRACT_CATEGORY[meta.cat],
+        entry: registryForCat(meta.cat)?.[meta.id],
+      };
+    }
+    for (const source of REGISTRY_SOURCES) {
+      const entry = source.get()?.[id];
+      if (entry) {
+        return {
+          id,
+          name: entry.name ?? id,
+          hpCat: source.hpCat,
+          category: source.category,
+          entry,
+        };
+      }
+    }
+    return undefined;
+  }
+
+  function buildTemplate(resolved: ResolvedSpecies): BuiltTemplate {
+    const entry = resolved.entry;
+    if (!entry) throw new Error(`species ${resolved.id} is not in the ${resolved.hpCat} registry`);
+    const built = window.HP.withContext(resolved.hpCat, () => entry.build());
+    window.HP.enhanceAssetGroup(built.group, { category: resolved.hpCat });
     return {
       group: built.group,
       windClusters: built.windClusters ?? [],
@@ -64,11 +109,11 @@ export function createSpeciesService(): SpeciesService & { clearTemplates(): voi
     };
   }
 
-  function ensureTemplate(meta: SpeciesMeta): BuiltTemplate {
-    const key = `${window.HP.CONFIG.tier}:${meta.id}`;
+  function ensureTemplate(resolved: ResolvedSpecies): BuiltTemplate {
+    const key = `${window.HP.CONFIG.tier}:${resolved.id}`;
     const cached = templates.get(key);
     if (cached) return cached;
-    const built = buildTemplate(meta);
+    const built = buildTemplate(resolved);
     templates.set(key, built);
     return built;
   }
@@ -104,25 +149,28 @@ export function createSpeciesService(): SpeciesService & { clearTemplates(): voi
 
   function rebindRecords(records: unknown[], mapping: Map<Object3D, Object3D>): unknown[] {
     return records.map((record) => {
-      if (record && typeof record === 'object' && 'group' in record) {
-        const rec = record as { group?: unknown } & Record<string, unknown>;
-        const g = rec.group;
-        if (g && typeof g === 'object') {
-          const mapped = mapping.get(g as Object3D);
-          if (mapped) return { ...rec, group: mapped };
-        }
-      }
-      return record;
+      if (!record || typeof record !== 'object') return record;
+      const rec = record as { group?: unknown; mesh?: unknown } & Record<string, unknown>;
+      const mappedGroup =
+        rec.group && typeof rec.group === 'object' ? mapping.get(rec.group as Object3D) : undefined;
+      const mappedMesh =
+        rec.mesh && typeof rec.mesh === 'object' ? mapping.get(rec.mesh as Object3D) : undefined;
+      if (!mappedGroup && !mappedMesh) return record;
+      return {
+        ...rec,
+        ...(mappedGroup ? { group: mappedGroup } : {}),
+        ...(mappedMesh ? { mesh: mappedMesh } : {}),
+      };
     });
   }
 
-  function cloneFromTemplate(meta: SpeciesMeta, template: BuiltTemplate): ModelInstance {
+  function cloneFromTemplate(id: string, template: BuiltTemplate): ModelInstance {
     const clone = template.group.clone(true);
     const mapping = buildNodeMapping(template.group, clone);
     instanceCounter += 1;
     const instance: ModelInstance = {
       id: `instance-${instanceCounter}`,
-      speciesId: meta.id,
+      speciesId: id,
       group: clone,
       windClusters: rebindRecords(template.windClusters, mapping),
       windFruits: rebindRecords(template.windFruits, mapping),
@@ -137,25 +185,34 @@ export function createSpeciesService(): SpeciesService & { clearTemplates(): voi
 
   const service: SpeciesService & { clearTemplates(): void } = {
     ids(): string[] {
-      return speciesOrder.map((s) => s.id);
+      const seen = new Set(speciesOrder.map((s) => s.id));
+      const all = [...seen];
+      for (const source of REGISTRY_SOURCES) {
+        const reg = source.get();
+        if (!reg) continue;
+        for (const id of Object.keys(reg)) {
+          if (!seen.has(id)) {
+            seen.add(id);
+            all.push(id);
+          }
+        }
+      }
+      return all;
     },
 
     categoryOf(id: string): Category {
-      const meta = metaOf(id);
-      if (!meta) throw new Error(`unknown species id: ${id}`);
-      return CONTRACT_CATEGORY[meta.cat];
+      const resolved = resolve(id);
+      if (!resolved) throw new Error(`unknown species id: ${id}`);
+      return resolved.category;
     },
 
     displayName(id: string): string {
-      const meta = metaOf(id);
-      return meta ? meta.name : id;
+      return resolve(id)?.name ?? id;
     },
 
     cameraPreset(id: string): CameraPreset | undefined {
-      const meta = metaOf(id);
-      if (!meta) return undefined;
       if (id === 'apple') return { theta: 0.16, phi: 1.44, radius: 9.7, target: [0.35, 2.75, 0] };
-      const entry = registryFor(meta.cat)[meta.id];
+      const entry = resolve(id)?.entry;
       if (!entry) return undefined;
       const cam = entry.camera;
       return {
@@ -167,16 +224,16 @@ export function createSpeciesService(): SpeciesService & { clearTemplates(): voi
     },
 
     async instantiate(id: string): Promise<ModelInstance> {
-      const meta = metaOf(id);
-      if (!meta) throw new Error(`unknown species id: ${id}`);
-      const template = ensureTemplate(meta);
-      return cloneFromTemplate(meta, template);
+      const resolved = resolve(id);
+      if (!resolved) throw new Error(`unknown species id: ${id}`);
+      const template = ensureTemplate(resolved);
+      return cloneFromTemplate(resolved.id, template);
     },
 
     async preload(ids: string[]): Promise<void> {
       for (const id of ids) {
-        const meta = metaOf(id);
-        if (meta) ensureTemplate(meta);
+        const resolved = resolve(id);
+        if (resolved) ensureTemplate(resolved);
       }
     },
 

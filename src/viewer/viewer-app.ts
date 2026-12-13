@@ -12,6 +12,7 @@
 
 import {
   animalOrder,
+  characterOrder,
   decorOrder,
   elementOrder,
   placeOrder,
@@ -57,6 +58,7 @@ export function startViewerApp() {
     document.getElementById('tab-trees').classList.toggle('active', cat === 'trees');
     document.getElementById('tab-veggies').classList.toggle('active', cat === 'veggies');
     document.getElementById('tab-animals').classList.toggle('active', cat === 'animals');
+    document.getElementById('tab-characters').classList.toggle('active', cat === 'characters');
     document.getElementById('tab-places').classList.toggle('active', cat === 'places');
     document.getElementById('tab-elements').classList.toggle('active', cat === 'elements');
     document.getElementById('tab-decor').classList.toggle('active', cat === 'decor');
@@ -69,11 +71,13 @@ export function startViewerApp() {
           ? veggieOrder
           : cat === 'animals'
             ? animalOrder
-            : cat === 'places'
-              ? placeOrder
-              : cat === 'elements'
-                ? elementOrder
-                : decorOrder;
+            : cat === 'characters'
+              ? characterOrder
+              : cat === 'places'
+                ? placeOrder
+                : cat === 'elements'
+                  ? elementOrder
+                  : decorOrder;
     list.forEach((sp) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -96,6 +100,10 @@ export function startViewerApp() {
   document.getElementById('tab-animals').addEventListener('click', () => {
     renderDock('animals');
     if (!animalOrder.find((s) => s.id === currentSpeciesId)) selectSpecies('cow');
+  });
+  document.getElementById('tab-characters').addEventListener('click', () => {
+    renderDock('characters');
+    if (!characterOrder.find((s) => s.id === currentSpeciesId)) selectSpecies('farmer');
   });
   document.getElementById('tab-places').addEventListener('click', () => {
     renderDock('places');
@@ -136,6 +144,7 @@ export function startViewerApp() {
 
     const isVeggie = meta.cat === 'veggies';
     const isAnimal = meta.cat === 'animals';
+    const isCharacter = meta.cat === 'characters';
     const isPlace = meta.cat === 'places';
     const isElement = meta.cat === 'elements';
     const isDecor = meta.cat === 'decor';
@@ -143,13 +152,15 @@ export function startViewerApp() {
       ? window.VEGGIE_SPECIES
       : isAnimal
         ? window.ANIMAL_SPECIES
-        : isPlace
-          ? window.PLACE_SPECIES
-          : isElement
-            ? window.ELEMENT_SPECIES
-            : isDecor
-              ? window.DECOR_SPECIES
-              : window.FRUIT_SPECIES;
+        : isCharacter
+          ? window.CHARACTER_SPECIES
+          : isPlace
+            ? window.PLACE_SPECIES
+            : isElement
+              ? window.ELEMENT_SPECIES
+              : isDecor
+                ? window.DECOR_SPECIES
+                : window.FRUIT_SPECIES;
     if (!instances[id] && id !== 'apple' && registry && registry[id]) {
       // Builds the species once per tier inside the service, then hands us a clone.
       const built = await species.instantiate(id);
@@ -175,18 +186,25 @@ export function startViewerApp() {
 
     const isGardenBed = isVeggie || id === 'strawberry';
     grassInst.visible =
-      !isGardenBed && !smallGroundAnimals.has(id) && !isPlace && !isElement && !isDecor;
+      !isGardenBed &&
+      !smallGroundAnimals.has(id) &&
+      !isCharacter &&
+      !isPlace &&
+      !isElement &&
+      !isDecor;
     const sc = isGardenBed
       ? 2.6
       : isAnimal
         ? smallGroundAnimals.has(id)
           ? 1.8
           : 3.6
-        : isPlace
-          ? 7.8
-          : isElement || isDecor
-            ? 4.0
-            : 7.2;
+        : isCharacter
+          ? 2.8
+          : isPlace
+            ? 7.8
+            : isElement || isDecor
+              ? 4.0
+              : 7.2;
     sunLight.shadow.camera.left = -sc;
     sunLight.shadow.camera.right = sc;
     sunLight.shadow.camera.top = sc;
@@ -194,7 +212,13 @@ export function startViewerApp() {
     sunLight.shadow.camera.updateProjectionMatrix();
 
     const titleSuffix =
-      isGardenBed || isAnimal || isPlace || isElement || isDecor || meta.name.includes('Palm')
+      isGardenBed ||
+      isAnimal ||
+      isCharacter ||
+      isPlace ||
+      isElement ||
+      isDecor ||
+      meta.name.includes('Palm')
         ? ''
         : ' Tree';
     document.getElementById('badge-title').textContent =
@@ -249,13 +273,15 @@ export function startViewerApp() {
           ? window.VEGGIE_SPECIES
           : meta && meta.cat === 'animals'
             ? window.ANIMAL_SPECIES
-            : meta && meta.cat === 'places'
-              ? window.PLACE_SPECIES
-              : meta && meta.cat === 'elements'
-                ? window.ELEMENT_SPECIES
-                : meta && meta.cat === 'decor'
-                  ? window.DECOR_SPECIES
-                  : window.FRUIT_SPECIES;
+            : meta && meta.cat === 'characters'
+              ? window.CHARACTER_SPECIES
+              : meta && meta.cat === 'places'
+                ? window.PLACE_SPECIES
+                : meta && meta.cat === 'elements'
+                  ? window.ELEMENT_SPECIES
+                  : meta && meta.cat === 'decor'
+                    ? window.DECOR_SPECIES
+                    : window.FRUIT_SPECIES;
       const baseCam =
         currentSpeciesId === 'apple'
           ? { theta: 0.16, phi: 1.44, radius: 9.7, target: [0.35, 2.75, 0] }

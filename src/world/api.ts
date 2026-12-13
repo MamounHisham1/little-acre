@@ -56,6 +56,12 @@ export interface WorldApi {
   highlight(): string | null;
   setTimeOfDay(hour: number): void;
   focusOn(target: { position: Vec3; radius: number }, immediate?: boolean): void;
+  /** Shifts the camera's look target smoothly (e.g. to follow the walking farmer). */
+  panTo(position: Vec3): void;
+  /** Current camera yaw in radians, so joystick motion moves relative to the camera view. */
+  cameraYaw(): number;
+  /** Acts on a pickable target as though the player tapped it (used by the hand button). */
+  activateTarget(targetId: string): void;
   resetCamera(): void;
   /** Points the camera at a spot, from a given distance, at once. For pictures and tests. */
   lookFrom(target: Vec3, radius: number): void;

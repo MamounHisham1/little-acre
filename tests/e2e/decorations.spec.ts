@@ -6,6 +6,7 @@ import type { GameState } from '../../src/game/types';
 import { expectNoErrors } from './helpers';
 import {
   loadWith,
+  openMenuEntry,
   pickState,
   press,
   readState,
@@ -40,7 +41,7 @@ const xOf = (page: Page, id: string): Promise<number | undefined> =>
 test.describe('decorations', () => {
   test('buy, place, turn, move and put away a gazebo and a fountain', async ({ page }) => {
     await loadWith(page, gardener);
-    await press(page, 'Shop');
+    await openMenuEntry(page, 'Shop');
     await page.locator('.la-tab', { hasText: 'Garden' }).click();
 
     const placed: Array<{ x: number; z: number }> = [];
@@ -50,7 +51,7 @@ test.describe('decorations', () => {
     ] as const) {
       // Placing a decoration closes the shop, so open it again for the next one.
       if ((await page.locator('.la-panel').count()) === 0) {
-        await press(page, 'Shop');
+        await openMenuEntry(page, 'Shop');
         await page.locator('.la-tab', { hasText: 'Garden' }).click();
       }
       const row = page.locator(`.la-row[data-item="${item}"]`);
@@ -100,7 +101,7 @@ test.describe('decorations', () => {
       ...gardener(state),
       owned: { ...state.owned, white_gazebo: 1 },
     }));
-    await press(page, 'Shop');
+    await openMenuEntry(page, 'Shop');
     await page.locator('.la-tab', { hasText: 'Garden' }).click();
     const row = page.locator('.la-row[data-item="white_gazebo"]');
     await row.getByRole('button', { name: 'Place' }).click();
@@ -118,7 +119,7 @@ test.describe('decorations', () => {
 
   test('nothing can be placed before it is bought', async ({ page }) => {
     await loadWith(page, gardener);
-    await press(page, 'Shop');
+    await openMenuEntry(page, 'Shop');
     await page.locator('.la-tab', { hasText: 'Garden' }).click();
     await expect(
       page.locator('.la-row[data-item="white_gazebo"]').getByRole('button', { name: 'Place' }),

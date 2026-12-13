@@ -10,6 +10,7 @@ import {
   expectLabel,
   loadWith,
   openFarm,
+  openMenuEntry,
   readState,
   skipTour,
   tapTarget,
@@ -135,6 +136,6 @@ async function giveBuilding(
 }
 
 async function pressShopAnimals(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Shop' }).first().click({ force: true });
+  await openMenuEntry(page, 'Shop');
   await page.locator('.la-tab', { hasText: 'Animals' }).click();
 }

@@ -25,7 +25,7 @@ export const PRODUCERS: Record<ProducerKind, ProducerDef> = {
     durationMs: minutes(10),
     level: 2,
     price: 250,
-    models: ['coop', 'chicken'],
+    models: ['coop', 'chicken', 'chick'],
   },
   pasture: {
     kind: 'pasture',
@@ -35,7 +35,7 @@ export const PRODUCERS: Record<ProducerKind, ProducerDef> = {
     durationMs: minutes(30),
     level: 5,
     price: 600,
-    models: ['pasture', 'cow'],
+    models: ['pasture', 'cow', 'calf'],
   },
   windmill: {
     kind: 'windmill',

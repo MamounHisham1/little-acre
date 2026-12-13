@@ -67,8 +67,8 @@
         const bIdx = (i + 1) * stride + j;
         const c = (i + 1) * stride + (j + 1);
         const d = i * stride + (j + 1);
-        indices.push(a, bIdx, d);
-        indices.push(bIdx, c, d);
+        indices.push(a, d, bIdx);
+        indices.push(bIdx, d, c);
       }
     }
 

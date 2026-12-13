@@ -78,8 +78,8 @@ export const onboarding: Feature = {
             <Card
               text={
                 ready
-                  ? 'The wheat is ready. Tap it to harvest.'
-                  : 'Wheat takes a minute. Meanwhile, drag to look around or pinch to zoom.'
+                  ? 'The wheat is ready. Tap it or press the hand button to harvest.'
+                  : 'Wheat takes a minute. Walk around with the joystick or drag to look around.'
               }
             />,
           );
@@ -99,7 +99,7 @@ export const onboarding: Feature = {
           break;
         case 'first-order':
           ui.guide.show(
-            <Card text="The village bakery wants 12 wheat. Open Orders and tap Deliver." />,
+            <Card text="Emma wants 12 wheat for the village bakery. Tap the task banner above and press Deliver." />,
           );
           break;
         default:

@@ -9,6 +9,7 @@ import {
   act,
   loadWith,
   openFarm,
+  openMenuEntry,
   pickState,
   press,
   readState,
@@ -25,7 +26,7 @@ test.describe('orders', () => {
     for (const crop of ALL_CROPS)
       await act(page, { type: 'item.grant', itemId: crop, quantity: 8 });
 
-    await press(page, 'Orders');
+    await openMenuEntry(page, 'Orders');
     await expect(page.locator('.la-row[data-order]')).toHaveCount(3);
     const before = await readState(page);
     const first = before.orders.active[0];
@@ -50,7 +51,7 @@ test.describe('orders', () => {
   }) => {
     await openFarm(page);
     await skipTour(page);
-    await press(page, 'Orders');
+    await openMenuEntry(page, 'Orders');
     const before = await readState(page);
     const first = before.orders.active[0];
     // Only three wheat on a fresh farm, so most orders cannot be filled.
@@ -84,7 +85,7 @@ test.describe('the shop', () => {
     await openFarm(page);
     await skipTour(page);
     const coins = (await readState(page)).player.coins;
-    await press(page, 'Shop');
+    await openMenuEntry(page, 'Shop');
 
     const carrot = page.locator('.la-row[data-item="seed-carrot"]');
     await carrot.getByRole('button', { name: /^1 · / }).click();
@@ -107,7 +108,7 @@ test.describe('the shop', () => {
     await loadWith(page, (state) => rich(state, 2, 1000));
     const before = await readState(page);
     expect(before.storage.siloCapacity).toBe(50);
-    await press(page, 'Shop');
+    await openMenuEntry(page, 'Shop');
     await page.locator('.la-tab', { hasText: 'Storage' }).click();
     await page.locator('.la-row[data-item="upgrade-silo"] button').click();
     await expect.poll(async () => (await readState(page)).storage.siloCapacity).toBe(100);
@@ -123,7 +124,7 @@ test.describe('the shop', () => {
       onboarding: { step: 'done' },
       player: { ...state.player, coins: 4 },
     }));
-    await press(page, 'Shop');
+    await openMenuEntry(page, 'Shop');
     await expect(page.locator('.la-row[data-item="seed-wheat"] button').first()).toBeEnabled();
     // Six coins short: the button gives way, and so does the rule underneath it.
     await expect(page.locator('.la-row[data-item="seed-carrot"] button').first()).toBeDisabled();

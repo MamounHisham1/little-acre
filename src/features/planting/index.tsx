@@ -5,7 +5,7 @@ import { FARM, plotPosition } from '../../data/farm';
 import { GOODS } from '../../data/goods';
 import type { GoodsId } from '../../game/types';
 import { count } from '../../game/inventory';
-import { GOODS_ICON } from '../../ui/icons';
+import { GoodIcon } from '../../ui/icons';
 import { easeOut, formatDuration } from '../../ui/format';
 import type { Feature, FeatureContext, LabelSpec } from '../contracts';
 import type { ModelHandle } from '../../world/api';
@@ -102,7 +102,7 @@ export const planting: Feature = {
               return (
                 <div class="la-row" key={id} data-crop={id}>
                   <span class="la-row__icon" aria-hidden="true">
-                    {GOODS_ICON[id]}
+                    <GoodIcon id={id} size={26} />
                   </span>
                   <span class="la-row__text">
                     <span class="la-row__title">{crop.name}</span>

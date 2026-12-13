@@ -152,13 +152,25 @@ function merge(parts: Part[]): BufferGeometry {
   );
   let at = 0;
   let base = 0;
-  for (const { geometry } of parts) {
+  for (const { geometry, matrix } of parts) {
     const count = geometry.attributes.position.count;
+    const flip = matrix.determinant() < 0;
     if (geometry.index) {
-      for (let i = 0; i < geometry.index.count; i++)
-        indices[at++] = base + (geometry.index.array[i] ?? 0);
+      const idx = geometry.index.array;
+      for (let i = 0; i < geometry.index.count; i += 3) {
+        const a = base + (idx[i] ?? 0);
+        const b = base + (idx[i + 1] ?? 0);
+        const c = base + (idx[i + 2] ?? 0);
+        indices[at++] = a;
+        indices[at++] = flip ? c : b;
+        indices[at++] = flip ? b : c;
+      }
     } else {
-      for (let i = 0; i < count; i++) indices[at++] = base + i;
+      for (let i = 0; i < count; i += 3) {
+        indices[at++] = base + i;
+        indices[at++] = base + (flip ? i + 2 : i + 1);
+        indices[at++] = base + (flip ? i + 1 : i + 2);
+      }
     }
     base += count;
   }

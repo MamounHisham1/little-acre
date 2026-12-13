@@ -6,7 +6,8 @@
  * have no `name`, so the SpeciesService can always answer displayName().
  */
 
-export type ViewerCategory = 'trees' | 'veggies' | 'animals' | 'places' | 'elements' | 'decor';
+export type ViewerCategory =
+  'trees' | 'veggies' | 'animals' | 'characters' | 'places' | 'elements' | 'decor';
 
 export interface SpeciesMeta {
   id: string;
@@ -130,6 +131,45 @@ export const animalOrder: SpeciesMeta[] = [
     cat: 'animals',
   },
   { id: 'cat', name: 'Barn Cat', latin: 'Felis catus', color: '#d4813b', cat: 'animals' },
+  { id: 'pig', name: 'Pig', latin: 'Sus scrofa domesticus', color: '#e6a5a1', cat: 'animals' },
+  {
+    id: 'piglet',
+    name: 'Piglet',
+    latin: 'Sus scrofa domesticus',
+    color: '#f2bab6',
+    cat: 'animals',
+  },
+  { id: 'boar', name: 'Boar', latin: 'Sus scrofa', color: '#544034', cat: 'animals' },
+  { id: 'mule', name: 'Mule', latin: 'Equus mulus', color: '#6d4c3d', cat: 'animals' },
+  { id: 'llama', name: 'Llama', latin: 'Lama glama', color: '#dfd3c3', cat: 'animals' },
+  { id: 'quail', name: 'Quail', latin: 'Coturnix coturnix', color: '#8c6d53', cat: 'animals' },
+  { id: 'pigeon', name: 'Pigeon', latin: 'Columba livia', color: '#76828e', cat: 'animals' },
+  { id: 'peacock', name: 'Peacock', latin: 'Pavo cristatus', color: '#0b7285', cat: 'animals' },
+  {
+    id: 'chick',
+    name: 'Chick',
+    latin: 'Gallus gallus domesticus',
+    color: '#f8d44c',
+    cat: 'animals',
+  },
+  {
+    id: 'duckling',
+    name: 'Duckling',
+    latin: 'Anas platyrhynchos',
+    color: '#f5c842',
+    cat: 'animals',
+  },
+  { id: 'lamb', name: 'Lamb', latin: 'Ovis aries', color: '#f4efe4', cat: 'animals' },
+  { id: 'calf', name: 'Calf', latin: 'Bos taurus', color: '#9c6644', cat: 'animals' },
+  { id: 'goat_kid', name: 'Goat Kid', latin: 'Capra hircus', color: '#d5c3a8', cat: 'animals' },
+  { id: 'foal', name: 'Foal', latin: 'Equus caballus', color: '#a45d36', cat: 'animals' },
+  {
+    id: 'turkey_chick',
+    name: 'Turkey Chick',
+    latin: 'Meleagris gallopavo',
+    color: '#b99268',
+    cat: 'animals',
+  },
 ];
 
 export const placeOrder: SpeciesMeta[] = [
@@ -444,10 +484,94 @@ export const decorOrder: SpeciesMeta[] = [
   },
 ];
 
+export const characterOrder: SpeciesMeta[] = [
+  {
+    id: 'farmer',
+    name: 'Farmer',
+    latin: 'Head Homestead Grower',
+    color: '#c23b2b',
+    sub: 'Farm Character · Plaid Flannel & Denim Overalls',
+    cat: 'characters',
+  },
+  {
+    id: 'farmer_woman',
+    name: 'Farm Woman',
+    latin: 'Orchard & Harvest Keeper',
+    color: '#d65a31',
+    sub: 'Farm Character · Sun Hat & Apple Basket',
+    cat: 'characters',
+  },
+  {
+    id: 'rancher',
+    name: 'Rancher',
+    latin: 'Cattle & Horse Herdsman',
+    color: '#8c5228',
+    sub: 'Farm Character · Stetson, Chaps & Lasso',
+    cat: 'characters',
+  },
+  {
+    id: 'shepherd',
+    name: 'Shepherd',
+    latin: 'Highland Flock Keeper',
+    color: '#9c8f78',
+    sub: 'Farm Character · Wool Cloak & Wooden Crook',
+    cat: 'characters',
+  },
+  {
+    id: 'gardener',
+    name: 'Gardener',
+    latin: 'Greenhouse & Flower Botanist',
+    color: '#4e8a4c',
+    sub: 'Farm Character · Apron & Watering Can',
+    cat: 'characters',
+  },
+  {
+    id: 'baker',
+    name: 'Baker',
+    latin: 'Artisan Hearth & Bread Maker',
+    color: '#e8c07d',
+    sub: 'Farm Character · Chef Toque & Bread Peel',
+    cat: 'characters',
+  },
+  {
+    id: 'dairymaid',
+    name: 'Milkmaid',
+    latin: 'Dairy & Creamery Tender',
+    color: '#5278a4',
+    sub: 'Farm Character · Bodice Vest & Milk Pail',
+    cat: 'characters',
+  },
+  {
+    id: 'blacksmith',
+    name: 'Blacksmith',
+    latin: 'Farrier & Ironwork Artisan',
+    color: '#4d4642',
+    sub: 'Farm Character · Leather Apron & Forged Hammer',
+    cat: 'characters',
+  },
+  {
+    id: 'veterinarian',
+    name: 'Farm Veterinarian',
+    latin: 'Livestock Care Specialist',
+    color: '#2c8c84',
+    sub: 'Farm Character · Field Coat & Medical Kit',
+    cat: 'characters',
+  },
+  {
+    id: 'fisher',
+    name: 'Fisherman',
+    latin: 'Pond & Dock Angler',
+    color: '#d99b1e',
+    sub: 'Farm Character · Yellow Slicker & Fishing Rod',
+    cat: 'characters',
+  },
+];
+
 export const speciesOrder: SpeciesMeta[] = [
   ...treeOrder,
   ...veggieOrder,
   ...animalOrder,
+  ...characterOrder,
   ...placeOrder,
   ...elementOrder,
   ...decorOrder,
@@ -456,11 +580,12 @@ export const speciesOrder: SpeciesMeta[] = [
 /** Viewer dock category -> contract category (CONTRACTS.md sections 5 and 6). */
 export const CONTRACT_CATEGORY: Record<
   ViewerCategory,
-  'fruit' | 'veggie' | 'animal' | 'place' | 'element' | 'decor'
+  'fruit' | 'veggie' | 'animal' | 'character' | 'place' | 'element' | 'decor'
 > = {
   trees: 'fruit',
   veggies: 'veggie',
   animals: 'animal',
+  characters: 'character',
   places: 'place',
   elements: 'element',
   decor: 'decor',
@@ -475,6 +600,8 @@ export function orderForCat(cat: ViewerCategory): SpeciesMeta[] {
       return veggieOrder;
     case 'animals':
       return animalOrder;
+    case 'characters':
+      return characterOrder;
     case 'places':
       return placeOrder;
     case 'elements':

@@ -142,9 +142,11 @@ if (wideStages.length > 0) {
     );
     if (!placed) console.log('not every decoration appeared');
     // Five jumps of two hours take the morning to golden hour, just before dusk.
+    await wide.evaluate(() => document.querySelector('[data-button="settings"]').click());
     for (let click = 0; click < 5; click++) {
       await wide.evaluate(() => document.querySelector('[data-button="daynight"]').click());
     }
+    await wide.evaluate(() => document.querySelector('.la-close')?.click());
     await lookFrom(wide, 1.5, 2.5, 12.5);
     await wide.waitForTimeout(10000);
     await shoot(wide, 'gallery-garden');
@@ -152,11 +154,9 @@ if (wideStages.length > 0) {
   await wide.close();
 }
 
-// On a phone held upright. Pulled back, because a tall screen shows fewer plots across.
+// On a phone held sideways in 16:9 landscape.
 if (want('phone')) {
-  const phone = await openFarm(540, 1080);
-  await phone.waitForTimeout(4000);
-  await lookFrom(phone, 0, 0.5, 29);
+  const phone = await openFarm(960, 540);
   await phone.waitForTimeout(4000);
   await shoot(phone, 'phone');
   await phone.close();

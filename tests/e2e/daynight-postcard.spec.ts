@@ -3,18 +3,19 @@
  */
 import { expect, test } from '@playwright/test';
 import { expectNoErrors } from './helpers';
-import { GROW_TIMEOUT, openFarm, press, skipTour } from './game-helpers';
+import { GROW_TIMEOUT, openFarm, openMenuEntry, skipTour } from './game-helpers';
 
 test.describe('the day', () => {
   test('the sky button jumps ahead until evening', async ({ page }) => {
     await openFarm(page);
     await skipTour(page);
-    const icon = page.locator('[data-button="daynight"] .la-btn__icon');
-    await expect(icon).toHaveText('☀️');
+    await page.locator('[data-button="settings"]').click({ force: true });
+    const button = page.locator('[data-button="daynight"]');
+    await expect(button).toHaveAttribute('data-time', 'day');
     for (let click = 0; click < 5; click++) {
-      await page.locator('[data-button="daynight"]').click({ force: true });
+      await button.click({ force: true });
     }
-    await expect(icon).toHaveText('🌙');
+    await expect(button).toHaveAttribute('data-time', 'night');
     await expectNoErrors(page);
   });
 });
@@ -24,7 +25,7 @@ test.describe('postcards', () => {
     await openFarm(page);
     await skipTour(page);
     const saved = page.waitForEvent('download', { timeout: GROW_TIMEOUT });
-    await press(page, 'Postcard');
+    await openMenuEntry(page, 'Postcard');
     const file = await saved;
     expect(file.suggestedFilename()).toMatch(/^little-acre-level-\d+\.png$/);
     await expect(page.locator('.la-toast--success')).toContainText('Postcard saved');
