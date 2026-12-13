@@ -11,6 +11,8 @@ export interface UiRoots {
   panel: HTMLElement;
   modal: HTMLElement;
   toasts: HTMLElement;
+  guide: HTMLElement;
+  feedback: HTMLElement;
 }
 
 type ToastKind = 'info' | 'success' | 'error';
@@ -62,19 +64,38 @@ function ButtonArea({
 export function createUi(
   roots: UiRoots,
 ): UiApi & { updateLabels(placement: (id: string) => { x: number; y: number } | null): void } {
+  // The truth lives in plain variables and the signals only mirror it for the components.
+  // That keeps every method safe to call from inside a signal effect: reading and then
+  // writing the same signal there is rejected as a cycle.
+  const buttons: UiButton[] = [];
   const list = signal<UiButton[]>([]);
+  let openPanel: PanelOptions | null = null;
   const panelState = signal<PanelOptions | null>(null);
   const modalState = signal<ComponentChild | null>(null);
+  const toastList: Toast[] = [];
   const toasts = signal<Toast[]>([]);
+  const labelList: LabelSpec[] = [];
   const labels = signal<LabelSpec[]>([]);
   const labelElements = new Map<string, HTMLElement>();
+  const guideContent = signal<ComponentChild | null>(null);
+  let placingNow = false;
   let nextToast = 1;
+
+  const showPanel = (panel: PanelOptions | null): void => {
+    openPanel = panel;
+    panelState.value = panel;
+  };
+
+  function Guide() {
+    const content = guideContent.value;
+    return content ? <div>{content}</div> : null;
+  }
 
   function Panel() {
     const current = panelState.value;
     if (!current) return null;
     return (
-      <div class="la-backdrop" onClick={() => (panelState.value = null)}>
+      <div class="la-backdrop" onClick={() => showPanel(null)}>
         <section
           class="la-panel"
           role="dialog"
@@ -87,7 +108,7 @@ export function createUi(
               type="button"
               class="la-close"
               aria-label="Close"
-              onClick={() => (panelState.value = null)}
+              onClick={() => showPanel(null)}
             >
               ✕
             </button>
@@ -158,23 +179,28 @@ export function createUi(
   render(<Modal />, roots.modal);
   render(<Toasts />, roots.toasts);
   render(<Labels />, roots.labels);
+  render(<Guide />, roots.guide);
 
   return {
     addButton(button) {
-      list.value = [...list.value.filter((item) => item.id !== button.id), button];
+      const at = buttons.findIndex((item) => item.id === button.id);
+      if (at >= 0) buttons[at] = button;
+      else buttons.push(button);
+      list.value = [...buttons];
       return () => {
-        list.value = list.value.filter((item) => item.id !== button.id);
+        const index = buttons.findIndex((item) => item.id === button.id);
+        if (index >= 0) buttons.splice(index, 1);
+        list.value = [...buttons];
       };
     },
     panel: {
       open(options) {
-        panelState.value = options;
+        showPanel(options);
       },
       close(id) {
-        const current = panelState.value;
-        if (current && (id === undefined || current.id === id)) panelState.value = null;
+        if (openPanel && (id === undefined || openPanel.id === id)) showPanel(null);
       },
-      isOpen: (id) => panelState.value?.id === id,
+      isOpen: (id) => openPanel?.id === id,
     },
     modal: {
       show(content) {
@@ -186,9 +212,13 @@ export function createUi(
     },
     toast(message, kind = 'info') {
       const toast = { id: nextToast++, message, kind };
-      toasts.value = [...toasts.value.slice(-2), toast];
+      toastList.splice(0, Math.max(0, toastList.length - 2));
+      toastList.push(toast);
+      toasts.value = [...toastList];
       window.setTimeout(() => {
-        toasts.value = toasts.value.filter((item) => item.id !== toast.id);
+        const index = toastList.indexOf(toast);
+        if (index >= 0) toastList.splice(index, 1);
+        toasts.value = [...toastList];
       }, 3400);
     },
     confirm(options) {
@@ -225,15 +255,37 @@ export function createUi(
     },
     labels: {
       set: (label) => {
-        const rest = labels.value.filter((item) => item.id !== label.id);
-        labels.value = [...rest, label];
+        const index = labelList.findIndex((item) => item.id === label.id);
+        if (index >= 0) labelList[index] = label;
+        else labelList.push(label);
+        labels.value = [...labelList];
       },
       remove: (id) => {
-        labels.value = labels.value.filter((item) => item.id !== id);
+        const index = labelList.findIndex((item) => item.id === id);
+        if (index >= 0) {
+          labelList.splice(index, 1);
+          labels.value = [...labelList];
+        }
       },
       clear: () => {
+        labelList.length = 0;
         labels.value = [];
       },
+    },
+    guide: {
+      show: (content) => {
+        guideContent.value = content;
+      },
+      hide: () => {
+        guideContent.value = null;
+      },
+    },
+    mountFeedback: (content) => {
+      render(content, roots.feedback);
+    },
+    isBusy: () => openPanel !== null || modalState.value !== null || placingNow,
+    setPlacing(on) {
+      placingNow = on;
     },
     updateLabels(placement) {
       for (const [id, element] of labelElements) {

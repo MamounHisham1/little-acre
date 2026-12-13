@@ -1,0 +1,72 @@
+/* Styles that belong to the features: list rows, the opening tour, the demo widget. */
+#guide-root,
+#feedback-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.la-row__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.la-row--wide {
+  grid-template-columns: 40px 1fr;
+}
+.la-qty {
+  display: flex;
+  gap: 6px;
+}
+.la-qty .la-action {
+  padding: 6px 12px;
+}
+.la-guide .la-action {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.la-skip {
+  min-height: 34px;
+  border: 0;
+  background: none;
+  color: var(--la-ink-soft);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.la-kicker {
+  margin-bottom: 2px;
+  color: var(--la-ink-soft);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.la-modal .la-action {
+  width: 100%;
+  margin-top: 10px;
+}
+.la-confirm__row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.la-confirm__row .la-action {
+  flex: 1;
+  margin-top: 0;
+}
+.la-feedback .la-action {
+  flex: 1;
+}
+.la-place-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 104px;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(47, 58, 38, 0.85);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}

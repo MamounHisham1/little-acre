@@ -1,4 +1,8 @@
 import type { Feature } from './contracts';
-
-/** Every feature the game mounts, in order. Each lives in its own folder. */
-export const features: Feature[] = [];
+import { planting } from './planting';
+/**
+ * Every feature the game mounts, in order. Each lives in its own folder and talks to
+ * the others only through state, actions and events.
+ */
+export const features: Feature[] = [
+  planting,\n];

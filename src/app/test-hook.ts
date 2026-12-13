@@ -8,6 +8,7 @@ export interface AcreHook {
   dispatch(action: Action): ActionResult;
   targets(): string[];
   screenPositionOf(targetId: string): { x: number; y: number } | null;
+  screenCenterOf(targetId: string): { x: number; y: number } | null;
   highlight(): string | null;
   stats(): { fps: number; frameMs: number; calls: number; triangles: number };
 }

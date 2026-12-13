@@ -1,6 +1,7 @@
 import './styles/base.css';
 import './styles/theme.css';
 import './styles/ui.css';
+import './styles/features.css';
 import { createApp } from './app/app';
 import type { GameQuality } from './world/world';
 
@@ -19,6 +20,7 @@ try {
     fresh: params.get('fresh') === '1',
     demo: params.get('demo') === '1',
     debug: params.get('debug') === '1',
+    lite: params.get('lite') === '1',
   });
   app.start();
   document.getElementById('boot')?.classList.add('la-done');

@@ -66,6 +66,8 @@ export interface WorldApi {
   readonly pointerGround: Signal<Vec3 | null>;
   trackGround(on: boolean): void;
   screenPositionOf(targetId: string): { x: number; y: number } | null;
+  /** Where the middle of a tap target appears on screen: the safest place to aim a tap. */
+  screenCenterOf(targetId: string): { x: number; y: number } | null;
   targets(): string[];
   setUiHidden(hidden: boolean): void;
   stats(): WorldStats;

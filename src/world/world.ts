@@ -93,7 +93,10 @@ const MOBILE_TIER = {
   texScale: 1.0,
 };
 
-export function createWorld(canvas: HTMLCanvasElement, opts: { quality: GameQuality }): WorldApi {
+export function createWorld(
+  canvas: HTMLCanvasElement,
+  opts: { quality: GameQuality; lite?: boolean },
+): WorldApi {
   const tiers = window.HP.TIER_PRESETS as Record<string, object>;
   tiers.mobile ??= MOBILE_TIER;
   const core = createViewerCore(canvas, {
@@ -359,11 +362,12 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { quality: GameQual
     press = null;
   });
 
-  // ---- Day and night. setSunHour rebuilds the environment map, so it runs in steps.
+  // ---- Day and night. setSunHour rebuilds the environment map, which is not free, so
+  // the sky moves in quarter-hour steps instead of every frame.
   let lastHour = -1;
   function setTimeOfDay(hour: number): void {
     const wrapped = ((hour % 24) + 24) % 24;
-    if (lastHour >= 0 && Math.abs(wrapped - lastHour) < 0.08) return;
+    if (lastHour >= 0 && Math.abs(wrapped - lastHour) < 0.25) return;
     lastHour = wrapped;
     core.lighting.setSunHour(wrapped);
   }
@@ -468,9 +472,12 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { quality: GameQual
 
   // ---- Scenery arrives one model at a time, so the farm shows without waiting for all of them.
   const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  const scenery = opts.lite
+    ? SCENERY.filter((item) => item.id === 'farmhouse' || item.id === 'water_well')
+    : SCENERY;
   let disposed = false;
   (async () => {
-    for (const item of SCENERY) {
+    for (const item of scenery) {
       await nextFrame();
       if (disposed) return;
       try {
@@ -483,6 +490,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { quality: GameQual
         console.warn(`Scenery model ${item.id} could not be placed`, error);
       }
     }
+    if (opts.lite) return;
     try {
       const textures = await core.appleTree.loadTextures();
       if (disposed) return;
@@ -534,6 +542,10 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { quality: GameQual
     screenPositionOf(targetId) {
       const top = topOf(targetId);
       return top ? project(top) : null;
+    },
+    screenCenterOf(targetId) {
+      const box = pickBoxes.get(targetId);
+      return box ? project(box.getCenter(new THREE.Vector3())) : null;
     },
     targets: () => [...pickables.keys()],
     setUiHidden(hidden) {

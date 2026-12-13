@@ -36,7 +36,12 @@ export function createInitialState(now: number): GameState {
     stats: { sessions: 1, firstSeenAt: now, lastSeenAt: now, harvests: 0, ordersFilled: 0 },
   };
   for (let i = 0; i < ORDER_COUNT; i++) {
-    const rolled = rollOrder(state, now);
+    // No two of the opening orders ask for the same thing.
+    const rolled = rollOrder(
+      state,
+      now,
+      state.orders.active.map((order) => order.templateId),
+    );
     state = {
       ...rolled.state,
       orders: { ...rolled.state.orders, active: [...state.orders.active, rolled.order] },

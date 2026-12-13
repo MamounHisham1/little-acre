@@ -41,6 +41,14 @@ export interface UiApi {
   confirm(options: { title: string; body: string; confirmLabel?: string }): Promise<boolean>;
   /** Small tags that float above a tap target in the 3D scene. */
   labels: { set(label: LabelSpec): void; remove(id: string): void; clear(): void };
+  /** The opening tour: one card at a time, never covering the whole screen. */
+  guide: { show(content: ComponentChild): void; hide(): void };
+  /** Draws into the small slot above the bottom bar (the demo's feedback widget). */
+  mountFeedback(content: ComponentChild): void;
+  /** True while something is on top of the scene, so taps must not reach the farm. */
+  isBusy(): boolean;
+  /** Says whether the player is moving something around the farm. */
+  setPlacing(on: boolean): void;
 }
 
 export interface Analytics {

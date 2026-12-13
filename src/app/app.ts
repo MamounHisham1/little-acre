@@ -16,6 +16,8 @@ export interface AppOptions {
   fresh: boolean;
   demo: boolean;
   debug: boolean;
+  /** Skips most of the scenery. For automated tests on machines without a GPU. */
+  lite: boolean;
 }
 
 export interface App {
@@ -62,7 +64,7 @@ export function createApp(opts: AppOptions): App {
   };
 
   const store = createStore(initial);
-  const world = createWorld(opts.canvas, { quality: opts.quality });
+  const world = createWorld(opts.canvas, { quality: opts.quality, lite: opts.lite });
   const roots: UiRoots = {
     topLeft: element('hud-top-left'),
     topRight: element('hud-top-right'),
@@ -71,6 +73,8 @@ export function createApp(opts: AppOptions): App {
     panel: element('panel-root'),
     modal: element('modal-root'),
     toasts: element('toast-root'),
+    guide: element('guide-root'),
+    feedback: element('feedback-root'),
   };
   const ui = createUi(roots);
   mountHud(store.state, roots.topLeft);
@@ -153,6 +157,7 @@ export function createApp(opts: AppOptions): App {
     dispatch: (action) => ctx.dispatch(action),
     targets: () => world.targets(),
     screenPositionOf: (targetId) => world.screenPositionOf(targetId),
+    screenCenterOf: (targetId) => world.screenCenterOf(targetId),
     highlight: () => world.highlight(),
     stats: () => world.stats(),
   });
