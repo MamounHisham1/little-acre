@@ -33,9 +33,20 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
-        with:
-          # The Android project compiles against SDK 37 (android/variables.gradle).
-          packages: platforms;android-37
+      - name: Provide platform 37, which the project compiles against
+        # The SDK manager ships API 37 as "android-37.0", while the build tools look
+        # for "android-37", so the package has to be fetched by its real name and
+        # linked under the name the build expects.
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+          if [ -d "$SDK/platforms/android-37" ]; then echo "android-37 is already there"; exit 0; fi
+          if [ ! -d "$SDK/platforms/android-37.0" ]; then
+            yes | sdkmanager --licenses >/dev/null 2>&1 || true
+            sdkmanager --channel=1 "platforms;android-37.0" "build-tools;37.0.0"
+          fi
+          ln -s "$(readlink -f "$SDK/platforms/android-37.0")" "$SDK/platforms/android-37"
+          ls "$SDK/platforms"
       - run: pnpm install --frozen-lockfile
       - run: pnpm run android:build
       - uses: actions/upload-artifact@v4
@@ -62,8 +73,17 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
-        with:
-          packages: platforms;android-37
+      - name: Provide platform 37, which the project compiles against
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+          if [ -d "$SDK/platforms/android-37" ]; then echo "android-37 is already there"; exit 0; fi
+          if [ ! -d "$SDK/platforms/android-37.0" ]; then
+            yes | sdkmanager --licenses >/dev/null 2>&1 || true
+            sdkmanager --channel=1 "platforms;android-37.0" "build-tools;37.0.0"
+          fi
+          ln -s "$(readlink -f "$SDK/platforms/android-37.0")" "$SDK/platforms/android-37"
+          ls "$SDK/platforms"
       - run: pnpm install --frozen-lockfile
       - run: pnpm run android:build
       - name: Launch the app and watch for a crash
