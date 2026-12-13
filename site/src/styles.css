@@ -349,7 +349,7 @@ main > section,
 
 /* ---- Ledger ---- */
 .ledger {
-  padding-block: var(--space-section);
+  padding-block: var(--space-section) 0;
 }
 .ledger__list {
   border-top: 1px solid var(--border);
