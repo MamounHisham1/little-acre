@@ -52,6 +52,8 @@ export interface UiApi {
 }
 
 export interface Analytics {
+  /** Tells this install apart, so a phone is counted once however often it opens the demo. */
+  readonly sessionId: string;
   track(name: string, props?: Record<string, unknown>): void;
 }
 

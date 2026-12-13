@@ -40,7 +40,7 @@ export const demo: Feature = {
               onClick={() => {
                 sent.value = true;
                 ctx.analytics.track('feedback_sent', { vote: choice });
-                void sendFeedback(choice, comment);
+                void sendFeedback(choice, comment, ctx.analytics.sessionId);
               }}
             >
               Send
