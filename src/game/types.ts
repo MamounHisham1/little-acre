@@ -109,6 +109,7 @@ export type EventName =
   | 'order.declined'
   | 'shop.bought'
   | 'item.granted'
+  | 'producer.placed'
   | 'decoration.placed'
   | 'decoration.moved'
   | 'decoration.removed'
