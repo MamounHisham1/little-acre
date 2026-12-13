@@ -6,7 +6,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectNoErrors, gotoGame } from './helpers';
 
 async function openFullFarm(page: Page): Promise<void> {
-  test.setTimeout(600_000);
+  // The one test with the full scenery: without a graphics card every step of it is slow.
+  test.setTimeout(900_000);
   await gotoGame(page, { query: '?fresh=1' });
   await page.waitForSelector('body[data-ready="true"]', { timeout: 240_000 });
   await expect(page.locator('#boot')).toHaveClass(/la-done/, { timeout: 120_000 });
@@ -52,7 +53,9 @@ test.describe('the farm scene', () => {
     // the farm changes underneath it.
     const last = plots[plots.length - 1];
     await page.evaluate(() => window.__acre.dispatch({ type: 'xp.add', amount: 1 }));
-    await page.waitForTimeout(2500);
+    await expect
+      .poll(() => page.evaluate(() => window.__acre.getState().player.xp), { timeout: 120_000 })
+      .toBe(1);
     expect(await page.evaluate(() => window.__acre.highlight())).toBe(last);
     const idle = await page.evaluate(() =>
       window.__acre.getState().plots.every((plot) => plot.producer.phase === 'idle'),
