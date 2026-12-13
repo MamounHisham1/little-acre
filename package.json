@@ -22,7 +22,7 @@
     "site:build": "vite build --config site/vite.config.ts",
     "site:preview": "vite preview --config site/vite.config.ts",
     "waitlist:start": "node services/waitlist/server.js",
-    "android:sync": "pnpm build && cap sync android",
+    "android:sync": "VITE_ANDROID=1 pnpm run build && cap sync android",
     "android:build": "pnpm android:sync && cd android && ./gradlew assembleDebug",
     "android:open": "cap open android"
   },
