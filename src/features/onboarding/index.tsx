@@ -1,4 +1,4 @@
-import { effect } from '@preact/signals';
+import { computed, effect } from '@preact/signals';
 import { producerHome } from '../../data/farm';
 import { ORDER_TEMPLATES } from '../../data/orders';
 import type { OnboardingStep } from '../../game/types';
@@ -45,11 +45,20 @@ export const onboarding: Feature = {
       );
     }
 
+    // The card depends on the tour's step, and on whether the first plot is ripe. Reading
+    // the whole state here would re-run this block on every change on the farm, and wipe
+    // the ring under whatever the player has just tapped.
+    const step = computed(() => state.value.onboarding.step);
+    const firstPlotRipe = computed(() => state.value.plots[0]?.producer.phase === 'ready');
+    let shownStep: OnboardingStep | null = null;
+
     effect(() => {
-      const game = state.value;
-      const step = game.onboarding.step;
-      if (step !== 'collect-eggs') world.setHighlight(null);
-      switch (step) {
+      const current = step.value;
+      if (current !== shownStep) {
+        shownStep = current;
+        if (current !== 'collect-eggs') world.setHighlight(null);
+      }
+      switch (current) {
         case 'welcome':
           ui.guide.show(
             <Card
@@ -64,7 +73,7 @@ export const onboarding: Feature = {
           ui.guide.show(<Card text="Tap the glowing plot, then choose Wheat." />);
           break;
         case 'wait-harvest': {
-          const ready = game.plots[0]?.producer.phase === 'ready';
+          const ready = firstPlotRipe.value;
           ui.guide.show(
             <Card
               text={
