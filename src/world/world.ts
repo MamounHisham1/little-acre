@@ -310,13 +310,15 @@ export function createWorld(
   const tap = signal<TapEvent | null>(null);
   const pointerGround = signal<Vec3 | null>(null);
   const pointers = new Map<number, { x: number; y: number }>();
-  let press: { x: number; y: number; at: number } | null = null;
+  // A tap is a press that stays put, however long it lasts: on a slow phone a press can
+  // take a while to be dealt with, and the game has no long-press gesture to protect.
+  let press: { x: number; y: number } | null = null;
   let pinchDistance = 0;
   let tracking = false;
 
   canvas.addEventListener('pointerdown', (event) => {
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pointers.size === 1) press = { x: event.clientX, y: event.clientY, at: performance.now() };
+    if (pointers.size === 1) press = { x: event.clientX, y: event.clientY };
     else {
       press = null;
       pinchDistance = 0;
@@ -349,7 +351,7 @@ export function createWorld(
   canvas.addEventListener('pointerup', (event) => {
     pointers.delete(event.pointerId);
     if (pointers.size < 2) pinchDistance = 0;
-    if (!press || performance.now() - press.at > 600) return;
+    if (!press) return;
     press = null;
     const targetId = pickAt(event.clientX, event.clientY);
     if (targetId) setHighlight(targetId);
