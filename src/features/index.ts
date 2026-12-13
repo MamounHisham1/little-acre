@@ -8,9 +8,19 @@ import { planting } from './planting';
 import { postcard } from './postcard';
 import { producers } from './producers';
 import { shop } from './shop';
+
 /**
  * Every feature the game mounts, in order. Each lives in its own folder and talks to
  * the others only through state, actions and events.
  */
 export const features: Feature[] = [
-  planting,\n  orders,\n  producers,\n  shop,\n  levels,\n  onboarding,\n  postcard,\n  demo,\n];
+  planting,
+  orders,
+  producers,
+  shop,
+  levels,
+  onboarding,
+  daynight,
+  postcard,
+  demo,
+];
