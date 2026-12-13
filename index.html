@@ -1,1701 +1,466 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D Farm &amp; Orchard Showcase</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='36' r='22' fill='%23d63329'/><path d='M32 14c2-6 8-10 12-10-1 6-6 10-12 10z' fill='%235aa444'/></svg>" />
-  <style>
-    :root {
-      --bg-panel: rgba(15, 22, 18, 0.76);
-      --border-panel: rgba(255, 255, 255, 0.14);
-      --text-main: #f2f5f0;
-      --text-muted: #a9b8ac;
-      --accent: #e05344;
-      --accent-green: #69b55c;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #1b2820;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      color: var(--text-main);
-      user-select: none;
-    }
-    #canvas-wrap {
-      position: fixed;
-      inset: 0;
-    }
-    canvas { display: block; width: 100%; height: 100%; }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Farm &amp; Orchard Showcase</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='36' r='22' fill='%23d63329'/><path d='M32 14c2-6 8-10 12-10-1 6-6 10-12 10z' fill='%235aa444'/></svg>"
+    />
+    <style>
+      :root {
+        --bg-panel: rgba(15, 22, 18, 0.76);
+        --border-panel: rgba(255, 255, 255, 0.14);
+        --text-main: #f2f5f0;
+        --text-muted: #a9b8ac;
+        --accent: #e05344;
+        --accent-green: #69b55c;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #1b2820;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+        color: var(--text-main);
+        user-select: none;
+      }
+      #canvas-wrap {
+        position: fixed;
+        inset: 0;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
 
-    .badge-tl {
-      position: fixed;
-      top: 16px;
-      left: 16px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      background: var(--bg-panel);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border-panel);
-      pointer-events: none;
-      max-width: 310px;
-    }
-    .badge-tl h1 {
-      font-size: 14px;
-      font-weight: 650;
-      letter-spacing: 0.01em;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .dot-apple {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #ff8b7b, #c92a2a);
-      box-shadow: 0 0 8px rgba(224, 83, 68, 0.7);
-      flex-shrink: 0;
-    }
-    .badge-tl p {
-      margin-top: 3px;
-      font-size: 11.5px;
-      color: var(--text-muted);
-      line-height: 1.35;
-    }
+      .badge-tl {
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: var(--bg-panel);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--border-panel);
+        pointer-events: none;
+        max-width: 310px;
+      }
+      .badge-tl h1 {
+        font-size: 14px;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .dot-apple {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #ff8b7b, #c92a2a);
+        box-shadow: 0 0 8px rgba(224, 83, 68, 0.7);
+        flex-shrink: 0;
+      }
+      .badge-tl p {
+        margin-top: 3px;
+        font-size: 11.5px;
+        color: var(--text-muted);
+        line-height: 1.35;
+      }
 
-    .panel-tr {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      width: 268px;
-      border-radius: 14px;
-      background: var(--bg-panel);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border-panel);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-      overflow: hidden;
-      transition: width 0.2s ease;
-    }
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-    .collapse-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: var(--text-main);
-      border-radius: 6px;
-      padding: 2px 8px;
-      font-size: 11px;
-      cursor: pointer;
-    }
-    .collapse-btn:hover { background: rgba(255, 255, 255, 0.16); }
-    .panel-body {
-      padding: 12px 14px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .panel-tr.collapsed .panel-body { display: none; }
-    .panel-tr.collapsed { width: 170px; }
+      .panel-tr {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        width: 268px;
+        border-radius: 14px;
+        background: var(--bg-panel);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--border-panel);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+        transition: width 0.2s ease;
+      }
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+      .collapse-btn {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: var(--text-main);
+        border-radius: 6px;
+        padding: 2px 8px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .collapse-btn:hover {
+        background: rgba(255, 255, 255, 0.16);
+      }
+      .panel-body {
+        padding: 12px 14px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .panel-tr.collapsed .panel-body {
+        display: none;
+      }
+      .panel-tr.collapsed {
+        width: 170px;
+      }
 
-    .section-label {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .seg-group {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px;
-    }
-    .seg-btn {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: var(--text-muted);
-      border-radius: 8px;
-      padding: 7px 6px;
-      font-size: 11.5px;
-      font-weight: 550;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .seg-btn:hover {
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--text-main);
-    }
-    .seg-btn.active {
-      background: rgba(105, 181, 92, 0.24);
-      border-color: rgba(105, 181, 92, 0.72);
-      color: #ffffff;
-    }
-    .seg-btn.active-red {
-      background: rgba(224, 83, 68, 0.26);
-      border-color: rgba(224, 83, 68, 0.78);
-      color: #ffffff;
-    }
+      .section-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .seg-group {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+      }
+      .seg-btn {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-muted);
+        border-radius: 8px;
+        padding: 7px 6px;
+        font-size: 11.5px;
+        font-weight: 550;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .seg-btn:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: var(--text-main);
+      }
+      .seg-btn.active {
+        background: rgba(105, 181, 92, 0.24);
+        border-color: rgba(105, 181, 92, 0.72);
+        color: #ffffff;
+      }
+      .seg-btn.active-red {
+        background: rgba(224, 83, 68, 0.26);
+        border-color: rgba(224, 83, 68, 0.78);
+        color: #ffffff;
+      }
 
-    .cam-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px;
-    }
-    .preset-btn {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: var(--text-main);
-      border-radius: 7px;
-      padding: 5px 7px;
-      font-size: 11px;
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
-    .preset-btn:hover { background: rgba(255, 255, 255, 0.14); }
+      .cam-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+      }
+      .preset-btn {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: var(--text-main);
+        border-radius: 7px;
+        padding: 5px 7px;
+        font-size: 11px;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+      .preset-btn:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
 
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 12px;
-      cursor: pointer;
-      padding: 2px 0;
-    }
-    .toggle-row input {
-      accent-color: var(--accent-green);
-      width: 15px;
-      height: 15px;
-      cursor: pointer;
-    }
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        cursor: pointer;
+        padding: 2px 0;
+      }
+      .toggle-row input {
+        accent-color: var(--accent-green);
+        width: 15px;
+        height: 15px;
+        cursor: pointer;
+      }
 
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
+      input[type='range'] {
+        width: 100%;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
 
-    #loading-overlay {
-      position: fixed;
-      inset: 0;
-      background: radial-gradient(circle at 50% 45%, #24362a, #121a15);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      z-index: 20;
-      transition: opacity 0.45s ease;
-    }
-    #loading-overlay.done {
-      opacity: 0;
-      pointer-events: none;
-    }
-    .spinner {
-      width: 34px;
-      height: 34px;
-      border: 3px solid rgba(255, 255, 255, 0.15);
-      border-top-color: #7cc96e;
-      border-radius: 50%;
-      animation: spin 0.85s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    #loading-msg { font-size: 13px; color: var(--text-muted); }
+      #loading-overlay {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(circle at 50% 45%, #24362a, #121a15);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        z-index: 20;
+        transition: opacity 0.45s ease;
+      }
+      #loading-overlay.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .spinner {
+        width: 34px;
+        height: 34px;
+        border: 3px solid rgba(255, 255, 255, 0.15);
+        border-top-color: #7cc96e;
+        border-radius: 50%;
+        animation: spin 0.85s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      #loading-msg {
+        font-size: 13px;
+        color: var(--text-muted);
+      }
 
-    #error-banner {
-      position: fixed;
-      bottom: 76px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(145, 32, 28, 0.92);
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-size: 12.5px;
-      display: none;
-      max-width: 90vw;
-      z-index: 30;
-    }
+      #error-banner {
+        position: fixed;
+        bottom: 76px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(145, 32, 28, 0.92);
+        color: #fff;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        display: none;
+        max-width: 90vw;
+        z-index: 30;
+      }
 
-    .dock-wrap {
-      position: fixed;
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      max-width: calc(100vw - 24px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-      z-index: 10;
-    }
-    .cat-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 6px;
-      padding: 4px;
-      border-radius: 10px;
-      background: var(--bg-panel);
-      backdrop-filter: blur(12px);
-      border: 1px solid var(--border-panel);
-    }
-    .cat-btn {
-      padding: 4px 12px;
-      border-radius: 7px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .cat-btn:hover { color: #fff; }
-    .cat-btn.active {
-      background: rgba(105, 181, 92, 0.25);
-      border-color: rgba(105, 181, 92, 0.72);
-      color: #fff;
-    }
-    .species-dock {
-      max-width: calc(100vw - 24px);
-      display: flex;
-      gap: 6px;
-      padding: 7px 10px;
-      border-radius: 14px;
-      background: var(--bg-panel);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border-panel);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .species-dock::-webkit-scrollbar { display: none; }
-    .sp-btn {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 11px;
-      border-radius: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 560;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-    .sp-btn:hover {
-      background: rgba(255, 255, 255, 0.14);
-      color: #fff;
-    }
-    .sp-btn.active {
-      background: rgba(105, 181, 92, 0.28);
-      border-color: rgba(105, 181, 92, 0.8);
-      color: #fff;
-    }
-    .sp-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-  </style>
-</head>
-<body>
-  <div id="canvas-wrap"></div>
+      .dock-wrap {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: calc(100vw - 24px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        z-index: 10;
+      }
+      .cat-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 10px;
+        background: var(--bg-panel);
+        backdrop-filter: blur(12px);
+        border: 1px solid var(--border-panel);
+      }
+      .cat-btn {
+        padding: 4px 12px;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .cat-btn:hover {
+        color: #fff;
+      }
+      .cat-btn.active {
+        background: rgba(105, 181, 92, 0.25);
+        border-color: rgba(105, 181, 92, 0.72);
+        color: #fff;
+      }
+      .species-dock {
+        max-width: calc(100vw - 24px);
+        display: flex;
+        gap: 6px;
+        padding: 7px 10px;
+        border-radius: 14px;
+        background: var(--bg-panel);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--border-panel);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .species-dock::-webkit-scrollbar {
+        display: none;
+      }
+      .sp-btn {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 9px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 560;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+      }
+      .sp-btn:hover {
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+      }
+      .sp-btn.active {
+        background: rgba(105, 181, 92, 0.28);
+        border-color: rgba(105, 181, 92, 0.8);
+        color: #fff;
+      }
+      .sp-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="canvas-wrap"></div>
 
-  <div class="badge-tl">
-    <h1><span class="dot-apple" id="badge-dot"></span> <span id="badge-title">3D Apple Tree · Malus domestica</span></h1>
-    <p id="badge-sub">3D Farm Showcase · Drag to orbit 360° · Scroll to zoom</p>
-  </div>
-
-  <div class="panel-tr" id="ui-panel">
-    <div class="panel-header">
-      <span>Scene Controls</span>
-      <button class="collapse-btn" id="collapse-btn" type="button">Hide</button>
+    <div class="badge-tl">
+      <h1>
+        <span class="dot-apple" id="badge-dot"></span>
+        <span id="badge-title">3D Apple Tree · Malus domestica</span>
+      </h1>
+      <p id="badge-sub">3D Farm Showcase · Drag to orbit 360° · Scroll to zoom</p>
     </div>
-    <div class="panel-body">
-      <div>
-        <div class="section-label"><span>Camera View</span></div>
-        <div class="cam-grid">
-          <button class="preset-btn" data-cam="front" type="button">Hero Front</button>
-          <button class="preset-btn" data-cam="side" type="button">Side 90°</button>
-          <button class="preset-btn" data-cam="under" type="button">Under Boughs</button>
-          <button class="preset-btn" data-cam="apple" type="button">Close-Up</button>
+
+    <div class="panel-tr" id="ui-panel">
+      <div class="panel-header">
+        <span>Scene Controls</span>
+        <button class="collapse-btn" id="collapse-btn" type="button">Hide</button>
+      </div>
+      <div class="panel-body">
+        <div>
+          <div class="section-label"><span>Camera View</span></div>
+          <div class="cam-grid">
+            <button class="preset-btn" data-cam="front" type="button">Hero Front</button>
+            <button class="preset-btn" data-cam="side" type="button">Side 90°</button>
+            <button class="preset-btn" data-cam="under" type="button">Under Boughs</button>
+            <button class="preset-btn" data-cam="apple" type="button">Close-Up</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label"><span>Lighting</span></div>
+          <div class="seg-group" style="grid-template-columns: 1fr 1fr 1fr">
+            <button class="seg-btn active" data-light="day" type="button">Day</button>
+            <button class="seg-btn" data-light="golden" type="button">Golden</button>
+            <button class="seg-btn" data-light="overcast" type="button">Soft</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="section-label"><span>Mesh Quality</span></div>
+          <div class="seg-group" style="grid-template-columns: 1fr 1fr 1fr">
+            <button class="seg-btn" data-quality="high" type="button">High</button>
+            <button class="seg-btn active" data-quality="super" type="button">Super</button>
+            <button class="seg-btn" data-quality="ultra" type="button">Ultra</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="toggle-row">
+            <span>Wind / Idle Motion</span>
+            <input type="checkbox" id="chk-wind" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Auto-Orbit</span>
+            <input type="checkbox" id="chk-orbit" />
+          </label>
+          <label class="toggle-row">
+            <span>Clay Inspect</span>
+            <input type="checkbox" id="chk-clay" />
+          </label>
+          <label class="toggle-row">
+            <span>Wireframe Overlay</span>
+            <input type="checkbox" id="chk-wireframe" />
+          </label>
+        </div>
+
+        <div
+          id="stat-poly"
+          style="
+            font-size: 11px;
+            line-height: 1.35;
+            color: rgba(240, 245, 238, 0.82);
+            background: rgba(0, 0, 0, 0.22);
+            border-radius: 8px;
+            padding: 6px 8px;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+          "
+        >
+          Counting geometry…
         </div>
       </div>
-
-      <div>
-        <div class="section-label"><span>Lighting</span></div>
-        <div class="seg-group" style="grid-template-columns: 1fr 1fr 1fr;">
-          <button class="seg-btn active" data-light="day" type="button">Day</button>
-          <button class="seg-btn" data-light="golden" type="button">Golden</button>
-          <button class="seg-btn" data-light="overcast" type="button">Soft</button>
-        </div>
-      </div>
-
-      <div>
-        <div class="section-label"><span>Mesh Quality</span></div>
-        <div class="seg-group" style="grid-template-columns: 1fr 1fr 1fr;">
-          <button class="seg-btn" data-quality="high" type="button">High</button>
-          <button class="seg-btn active" data-quality="super" type="button">Super</button>
-          <button class="seg-btn" data-quality="ultra" type="button">Ultra</button>
-        </div>
-      </div>
-
-      <div>
-        <label class="toggle-row">
-          <span>Wind / Idle Motion</span>
-          <input type="checkbox" id="chk-wind" checked />
-        </label>
-        <label class="toggle-row">
-          <span>Auto-Orbit</span>
-          <input type="checkbox" id="chk-orbit" />
-        </label>
-        <label class="toggle-row">
-          <span>Clay Inspect</span>
-          <input type="checkbox" id="chk-clay" />
-        </label>
-        <label class="toggle-row">
-          <span>Wireframe Overlay</span>
-          <input type="checkbox" id="chk-wireframe" />
-        </label>
-      </div>
-
-      <div id="stat-poly" style="font-size:11px;line-height:1.35;color:rgba(240,245,238,0.82);background:rgba(0,0,0,0.22);border-radius:8px;padding:6px 8px;text-align:center;font-variant-numeric:tabular-nums;">
-        Counting geometry…
-      </div>
     </div>
-  </div>
 
-  <div class="dock-wrap">
-    <div class="cat-tabs">
-      <button class="cat-btn active" id="tab-trees" type="button">Fruits (12)</button>
-      <button class="cat-btn" id="tab-veggies" type="button">Vegetables (12)</button>
-      <button class="cat-btn" id="tab-animals" type="button">Animals (15)</button>
-      <button class="cat-btn" id="tab-places" type="button">Buildings &amp; Lands (15)</button>
-      <button class="cat-btn" id="tab-elements" type="button">Elements (15)</button>
-      <button class="cat-btn" id="tab-decor" type="button">Decorations (15)</button>
+    <div class="dock-wrap">
+      <div class="cat-tabs">
+        <button class="cat-btn active" id="tab-trees" type="button">Fruits (12)</button>
+        <button class="cat-btn" id="tab-veggies" type="button">Vegetables (12)</button>
+        <button class="cat-btn" id="tab-animals" type="button">Animals (15)</button>
+        <button class="cat-btn" id="tab-places" type="button">Buildings &amp; Lands (15)</button>
+        <button class="cat-btn" id="tab-elements" type="button">Elements (15)</button>
+        <button class="cat-btn" id="tab-decor" type="button">Decorations (15)</button>
+      </div>
+      <div class="species-dock" id="species-dock"></div>
     </div>
-    <div class="species-dock" id="species-dock"></div>
-  </div>
-  <div id="loading-overlay">
-    <div class="spinner"></div>
-    <div id="loading-msg">Loading farm world…</div>
-  </div>
-  <div id="error-banner"></div>
-
-  <script src="./vendor/three.min.js"></script>
-  <script src="./highpoly_engine.js"></script>
-  <script src="./trees.js"></script>
-  <script src="./veggies.js"></script>
-  <script src="./animals_helpers.js"></script>
-  <script src="./animals_livestock.js"></script>
-  <script src="./animals_poultry.js"></script>
-  <script src="./animals_small.js"></script>
-  <script src="./places_helpers.js"></script>
-  <script src="./places_buildings_a.js"></script>
-  <script src="./places_buildings_b.js"></script>
-  <script src="./places_lands.js"></script>
-  <script src="./elements_a.js"></script>
-  <script src="./elements_b.js"></script>
-  <script src="./decor_a.js"></script>
-  <script src="./decor_b.js"></script>
-  <script>
-  (() => {
-    "use strict";
-
-    // Deterministic PRNG for consistent botanical sculpting
-    function mulberry32(seed) {
-      let a = seed >>> 0;
-      return function () {
-        let t = (a += 0x6d2b79f5);
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    }
-    const rand = mulberry32(20261212);
-    const randRange = (lo, hi) => lo + (hi - lo) * rand();
-
-    // Renderer & Scene
-    const wrap = document.getElementById("canvas-wrap");
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.shadowMap.autoUpdate = false;
-    wrap.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0xdce8dc, 0.023);
-
-    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 140);
-
-    // Smooth Damped Spherical Orbit Controls
-    const orbit = {
-      target: new THREE.Vector3(0.35, 2.75, 0),
-      goalTarget: new THREE.Vector3(0.35, 2.75, 0),
-      theta: 0.16,
-      goalTheta: 0.16,
-      phi: 1.44,
-      goalPhi: 1.44,
-      radius: 9.7,
-      goalRadius: 9.7,
-      dragging: false,
-      panning: false,
-      lastX: 0,
-      lastY: 0,
-      autoRotate: false
-    };
-
-    function applyCameraImmediate() {
-      const sinP = Math.sin(orbit.phi);
-      camera.position.set(
-        orbit.target.x + orbit.radius * sinP * Math.sin(orbit.theta),
-        orbit.target.y + orbit.radius * Math.cos(orbit.phi),
-        orbit.target.z + orbit.radius * sinP * Math.cos(orbit.theta)
-      );
-      camera.lookAt(orbit.target);
-    }
-    applyCameraImmediate();
-
-    const dom = renderer.domElement;
-    dom.addEventListener("contextmenu", (e) => e.preventDefault());
-    dom.addEventListener("pointerdown", (e) => {
-      dom.setPointerCapture(e.pointerId);
-      orbit.dragging = true;
-      orbit.panning = (e.button === 2) || e.shiftKey;
-      orbit.lastX = e.clientX;
-      orbit.lastY = e.clientY;
-    });
-    dom.addEventListener("pointermove", (e) => {
-      if (!orbit.dragging) return;
-      const dx = e.clientX - orbit.lastX;
-      const dy = e.clientY - orbit.lastY;
-      orbit.lastX = e.clientX;
-      orbit.lastY = e.clientY;
-      if (orbit.panning) {
-        const forward = new THREE.Vector3().subVectors(orbit.goalTarget, camera.position).normalize();
-        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-        const up = new THREE.Vector3().crossVectors(right, forward).normalize();
-        const panScale = orbit.goalRadius * 0.0012;
-        orbit.goalTarget.addScaledVector(right, -dx * panScale);
-        orbit.goalTarget.addScaledVector(up, dy * panScale);
-        orbit.goalTarget.y = THREE.MathUtils.clamp(orbit.goalTarget.y, 0.3, 6.0);
-      } else {
-        orbit.goalTheta -= dx * 0.0065;
-        orbit.goalPhi = THREE.MathUtils.clamp(orbit.goalPhi - dy * 0.0055, 0.16, 1.56);
-      }
-    });
-    const endDrag = () => { orbit.dragging = false; orbit.panning = false; };
-    dom.addEventListener("pointerup", endDrag);
-    dom.addEventListener("pointercancel", endDrag);
-    dom.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      orbit.goalRadius = THREE.MathUtils.clamp(orbit.goalRadius * (1 + e.deltaY * 0.0009), 0.65, 18.0);
-    }, { passive: false });
-
-    // Sky Dome
-    const skyUniforms = {
-      topColor: { value: new THREE.Color(0x4a86c6) },
-      midColor: { value: new THREE.Color(0x9fd0ea) },
-      botColor: { value: new THREE.Color(0xdce8dc) },
-      sunDir: { value: new THREE.Vector3(-0.45, 0.72, 0.52).normalize() },
-      sunColor: { value: new THREE.Color(0xfff4d6) }
-    };
-    const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(72, 32, 20),
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        uniforms: skyUniforms,
-        vertexShader: `
-          varying vec3 vWorld;
-          void main() {
-            vec4 wp = modelMatrix * vec4(position, 1.0);
-            vWorld = wp.xyz;
-            gl_Position = projectionMatrix * viewMatrix * wp;
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 topColor;
-          uniform vec3 midColor;
-          uniform vec3 botColor;
-          uniform vec3 sunDir;
-          uniform vec3 sunColor;
-          varying vec3 vWorld;
-          void main() {
-            vec3 d = normalize(vWorld);
-            float h = clamp(d.y, -0.1, 1.0);
-            vec3 col = mix(botColor, midColor, smoothstep(-0.04, 0.28, h));
-            col = mix(col, topColor, smoothstep(0.24, 0.92, h));
-            float sunAmt = max(dot(d, sunDir), 0.0);
-            col += sunColor * pow(sunAmt, 24.0) * 0.35;
-            col += sunColor * pow(sunAmt, 180.0) * 0.55;
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `
-      })
-    );
-    scene.add(skyDome);
-
-    // Lighting Rig
-    const hemiLight = new THREE.HemisphereLight(0xdef0ff, 0x4c5d33, 0.82);
-    scene.add(hemiLight);
-
-    const sunLight = new THREE.DirectionalLight(0xfff1d6, 2.3);
-    sunLight.position.set(-7.5, 13.5, 7.2);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.camera.near = 1.5;
-    sunLight.shadow.camera.far = 32;
-    const dCam = 7.2;
-    sunLight.shadow.camera.left = -dCam;
-    sunLight.shadow.camera.right = dCam;
-    sunLight.shadow.camera.top = dCam;
-    sunLight.shadow.camera.bottom = -dCam;
-    sunLight.shadow.bias = -0.0004;
-    sunLight.shadow.normalBias = 0.024;
-    scene.add(sunLight);
-
-    const fillLight = new THREE.DirectionalLight(0xa3c8ff, 0.52);
-    fillLight.position.set(6.5, 4.5, -7.0);
-    scene.add(fillLight);
-
-    const bounceLight = new THREE.DirectionalLight(0x88a156, 0.34);
-    bounceLight.position.set(0, -4, 3);
-    scene.add(bounceLight);
-
-    const rimLight = new THREE.DirectionalLight(0xd9ecff, 0.62);
-    rimLight.position.set(8.2, 6.8, -8.5);
-    scene.add(rimLight);
-
-    // Procedural live PMREM sky/sun/meadow environment map for realistic PBR reflections
-    let pmremGen = null;
-    let currentEnvRT = null;
-    function updateEnvMap(skyTopHex, skyMidHex, groundHex) {
-      try {
-        if (!pmremGen && typeof THREE.PMREMGenerator === "function") {
-          pmremGen = new THREE.PMREMGenerator(renderer);
-        }
-        if (!pmremGen) return;
-        const envScene = new THREE.Scene();
-        const envGeo = window.HP.raw(() => new window.HP.Orig.SphereGeometry(20, 24, 16));
-        const envMat = new THREE.ShaderMaterial({
-          side: THREE.BackSide,
-          uniforms: {
-            uTop: { value: new THREE.Color(skyTopHex) },
-            uMid: { value: new THREE.Color(skyMidHex) },
-            uBot: { value: new THREE.Color(groundHex) },
-            uSun: { value: sunLight.position.clone().normalize() }
-          },
-          vertexShader: "varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-          fragmentShader: "uniform vec3 uTop,uMid,uBot,uSun; varying vec3 vDir; void main(){ float h = vDir.y; vec3 c = h >= 0.0 ? mix(uMid, uTop, pow(h, 0.6)) : mix(uMid, uBot, pow(-h, 0.45)); float s = pow(max(dot(normalize(vDir), uSun), 0.0), 42.0); c += vec3(1.0, 0.96, 0.86) * s * 2.4; gl_FragColor = vec4(c, 1.0); }"
-        });
-        envScene.add(new THREE.Mesh(envGeo, envMat));
-        const nextRT = pmremGen.fromScene(envScene, 0.04);
-        if (currentEnvRT) currentEnvRT.dispose();
-        currentEnvRT = nextRT;
-        scene.environment = currentEnvRT.texture;
-        envGeo.dispose();
-        envMat.dispose();
-      } catch (_) {}
-    }
-    updateEnvMap(0x4a86c6, 0x9fd0ea, 0x4b6232);
-
-    // Procedural Orchard Meadow Turf Texture
-    function createTurfTexture() {
-      const c = document.createElement("canvas");
-      c.width = 512;
-      c.height = 512;
-      const ctx = c.getContext("2d");
-      ctx.fillStyle = "#4d6b34";
-      ctx.fillRect(0, 0, 512, 512);
-      const r = mulberry32(888);
-      for (let i = 0; i < 6500; i++) {
-        const x = r() * 512;
-        const y = r() * 512;
-        const shade = Math.floor(r() * 42);
-        const isSoil = r() < 0.08;
-        ctx.fillStyle = isSoil
-          ? `rgba(${92 + shade}, ${76 + shade * 0.7}, ${52 + shade * 0.4}, 0.45)`
-          : `rgba(${58 + shade}, ${96 + shade}, ${42 + shade * 0.5}, 0.55)`;
-        ctx.beginPath();
-        ctx.ellipse(x, y, 2 + r() * 4, 1 + r() * 2.5, r() * Math.PI, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(9, 9);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    }
-
-    // Ground Mound + Grass Tufts (circular horizon-blended orchard meadow)
-    const groundGroup = new THREE.Group();
-    scene.add(groundGroup);
-
-    const moundGeo = window.HP.raw(() => new window.HP.Orig.PlaneGeometry(110, 110, 140, 140));
-    moundGeo.rotateX(-Math.PI / 2);
-    const mPos = moundGeo.attributes.position;
-    for (let i = 0; i < mPos.count; i++) {
-      const x = mPos.getX(i);
-      const z = mPos.getZ(i);
-      const r2 = x * x + z * z;
-      const h = 0.22 * Math.exp(-r2 / 3.8) + 0.04 * Math.sin(x * 0.45) * Math.cos(z * 0.45) * Math.exp(-r2 / 60);
-      mPos.setY(i, h - 0.06);
-    }
-    moundGeo.computeVertexNormals();
-    const turfTex = createTurfTexture();
-    turfTex.repeat.set(24, 24);
-    const groundMat = new THREE.MeshStandardMaterial({
-      map: turfTex,
-      roughness: 0.94,
-      metalness: 0.0
-    });
-    const groundMesh = new THREE.Mesh(moundGeo, groundMat);
-    groundMesh.receiveShadow = true;
-    groundGroup.add(groundMesh);
-
-    // Soft instanced grass blades nestled around the root flare
-    const bladeGeo = window.HP.raw(() => {
-      const g = new window.HP.Orig.PlaneGeometry(0.022, 0.16, 1, 5);
-      g.translate(0, 0.08, 0);
-      const p = g.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const v = p.getY(i) / 0.16;
-        p.setX(i, p.getX(i) * (1 - v * v));
-        p.setZ(i, v * v * 0.042);
-      }
-      g.computeVertexNormals();
-      return g;
-    });
-    const bladeMat = new THREE.MeshStandardMaterial({
-      color: 0x6b8f42,
-      roughness: 0.88,
-      side: THREE.DoubleSide
-    });
-    const grassCount = 1050;
-    const grassInst = new THREE.InstancedMesh(bladeGeo, bladeMat, grassCount);
-    grassInst.receiveShadow = true;
-    const dummy = new THREE.Object3D();
-    const gCol = new THREE.Color();
-    for (let i = 0; i < grassCount; i++) {
-      const ang = rand() * Math.PI * 2;
-      const dist = 0.38 + Math.pow(rand(), 0.78) * 2.5;
-      const gx = Math.cos(ang) * dist;
-      const gz = Math.sin(ang) * dist;
-      const gy = 0.22 * Math.exp(-(gx * gx + gz * gz) / 3.8) - 0.065;
-      dummy.position.set(gx, gy, gz);
-      dummy.rotation.set(randRange(-0.35, 0.35), rand() * Math.PI * 2, randRange(-0.35, 0.35));
-      const sc = randRange(0.7, 1.3);
-      dummy.scale.set(sc, sc * randRange(0.75, 1.25), sc);
-      dummy.updateMatrix();
-      grassInst.setMatrixAt(i, dummy.matrix);
-      gCol.setHSL(randRange(0.23, 0.29), randRange(0.32, 0.48), randRange(0.30, 0.42));
-      grassInst.setColorAt(i, gCol);
-    }
-    grassInst.instanceMatrix.needsUpdate = true;
-    if (grassInst.instanceColor) grassInst.instanceColor.needsUpdate = true;
-    groundGroup.add(grassInst);
-
-    // Texture Loader Helper
-    function loadTex(url, isColor = true, wrapRepeat = false) {
-      return new Promise((resolve, reject) => {
-        new THREE.TextureLoader().load(
-          url,
-          (tex) => {
-            tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-            if (wrapRepeat) {
-              tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-            }
-            tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-            resolve(tex);
-          },
-          undefined,
-          (err) => reject(new Error(`Failed to load ${url}: ${err?.message || err}`))
-        );
-      });
-    }
-
-    // Organic Tapered Wood Geometry Builder (Parallel Transport Frame - zero twist kinks)
-    function createTaperedBranchGeometry(points, rStart, rEnd, tubularSegs, radialSegs, opts = {}) {
-      const curve = new THREE.CatmullRomCurve3(points);
-      const sampled = curve.getPoints(tubularSegs);
-      const tangents = sampled.map((_, i) => {
-        const p0 = sampled[Math.max(0, i - 1)];
-        const p1 = sampled[Math.min(tubularSegs, i + 1)];
-        return new THREE.Vector3().subVectors(p1, p0).normalize();
-      });
-
-      const normals = [];
-      const binormals = [];
-      // Pick non-collinear start normal
-      const upRef = Math.abs(tangents[0].y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
-      let n = new THREE.Vector3().crossVectors(tangents[0], upRef).normalize();
-      let b = new THREE.Vector3().crossVectors(tangents[0], n).normalize();
-      normals.push(n.clone());
-      binormals.push(b.clone());
-
-      for (let i = 1; i <= tubularSegs; i++) {
-        const q = new THREE.Quaternion().setFromUnitVectors(tangents[i - 1], tangents[i]);
-        n = n.clone().applyQuaternion(q).normalize();
-        b = new THREE.Vector3().crossVectors(tangents[i], n).normalize();
-        normals.push(n);
-        binormals.push(b);
-      }
-
-      const positions = [];
-      const uvs = [];
-      const indices = [];
-      const flare = opts.flare || 0;
-      const gnarl = opts.gnarl || 0.06;
-      const uvU = opts.uvU || 1.0;
-      const uvV = opts.uvV || 2.0;
-
-      for (let i = 0; i <= tubularSegs; i++) {
-        const t = i / tubularSegs;
-        let radius = THREE.MathUtils.lerp(rStart, rEnd, Math.pow(t, 0.92));
-        if (flare > 0 && t < 0.22) {
-          const ft = 1 - t / 0.22;
-          radius *= 1 + flare * ft * ft;
-        }
-        const center = sampled[i];
-        const nr = normals[i];
-        const bn = binormals[i];
-
-        for (let j = 0; j <= radialSegs; j++) {
-          const uFrac = j / radialSegs;
-          const theta = uFrac * Math.PI * 2;
-          const rootLobe = flare > 0 && t < 0.22 ? 1 + 0.16 * (1 - t / 0.22) * Math.cos(theta * 5 + 0.4) : 1;
-          const gnarlMod = 1 + gnarl * Math.sin(theta * 3 + t * 9.5) * Math.sin(t * Math.PI);
-          const rr = radius * rootLobe * gnarlMod;
-
-          const cos = Math.cos(theta);
-          const sin = Math.sin(theta);
-          const vx = center.x + rr * (cos * nr.x + sin * bn.x);
-          const vy = center.y + rr * (cos * nr.y + sin * bn.y);
-          const vz = center.z + rr * (cos * nr.z + sin * bn.z);
-          positions.push(vx, vy, vz);
-          uvs.push(uFrac * uvU, t * uvV);
-        }
-      }
-
-      const stride = radialSegs + 1;
-      for (let i = 0; i < tubularSegs; i++) {
-        for (let j = 0; j < radialSegs; j++) {
-          const a = i * stride + j;
-          const bIdx = (i + 1) * stride + j;
-          const c = (i + 1) * stride + (j + 1);
-          const d = i * stride + (j + 1);
-          indices.push(a, bIdx, d);
-          indices.push(bIdx, c, d);
-        }
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-      geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-      geo.setIndex(indices);
-      geo.computeVertexNormals();
-      return { geo, curve };
-    }
-
-    // Curved Cambered Foliage Card Geometry (spherical outward normals for volumetric tree shading)
-    function createCurvedFoliageCardGeo(width = 1.0, height = 1.0, camber = 0.18) {
-      const geo = new THREE.PlaneGeometry(width, height, 3, 3);
-      const pos = geo.attributes.position;
-      const norm = geo.attributes.normal;
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i);
-        const y = pos.getY(i);
-        const nx = x / (width * 0.5);
-        const ny = y / (height * 0.5);
-        const r2 = nx * nx + ny * ny;
-        const z = camber * (1.0 - Math.min(r2, 1.4) * 0.65);
-        pos.setZ(i, z);
-        // Smooth dome normal
-        const v = new THREE.Vector3(nx * 0.65, ny * 0.65 + 0.25, 1.0).normalize();
-        norm.setXYZ(i, v.x, v.y, v.z);
-      }
-      return geo;
-    }
-
-    // Real Sculpted 3D Apple Profile (LatheGeometry)
-    function createAppleGeo() {
-      const pts = [];
-      const steps = 18;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const ang = t * Math.PI; // 0 = bottom calyx dimple, PI = top stem dimple
-        let r = Math.sin(ang);
-        // Apple cheeks wider near upper shoulder, tapered toward base
-        const shoulder = 0.88 + 0.18 * Math.sin(ang * 0.9 - 0.2) - 0.12 * Math.cos(ang);
-        r *= shoulder;
-        let y = -Math.cos(ang) * 0.92;
-        // Indent top stem cavity & bottom calyx cavity
-        if (t > 0.84) {
-          const dt = (t - 0.84) / 0.16;
-          y -= 0.24 * dt * dt;
-        }
-        if (t < 0.15) {
-          const dt = (0.15 - t) / 0.15;
-          y += 0.14 * dt * dt;
-        }
-        pts.push(new THREE.Vector2(Math.max(0.001, r), y));
-      }
-      return new THREE.LatheGeometry(pts, 20);
-    }
-
-    // Scene Groups & Orchard Species Registry
-    const orchardRoot = new THREE.Group();
-    scene.add(orchardRoot);
-    const realTreeGroup = new THREE.Group();
-    orchardRoot.add(realTreeGroup);
-
-    let activeWindClusters = [];
-    let activeWindApples = [];
-    let activeIdleParts = [];
-    const windClusters = [];
-    const windApples = [];
-    const driftingLeaves = [];
-
-    const treeOrder = [
-      { id: "apple", name: "Apple", latin: "Malus domestica", color: "#d63329", sub: "3D Fruit Tree · Drag to orbit 360°", cat: "trees" },
-      { id: "orange", name: "Orange", latin: "Citrus × sinensis", color: "#ec7a16", cat: "trees" },
-      { id: "banana", name: "Banana", latin: "Musa acuminata", color: "#f2cf3d", cat: "trees" },
-      { id: "lemon", name: "Lemon", latin: "Citrus limon", color: "#f4d12d", cat: "trees" },
-      { id: "cherry", name: "Cherry", latin: "Prunus avium", color: "#a61020", cat: "trees" },
-      { id: "peach", name: "Peach", latin: "Prunus persica", color: "#f28e4b", cat: "trees" },
-      { id: "mango", name: "Mango", latin: "Mangifera indica", color: "#e67b2e", cat: "trees" },
-      { id: "coconut", name: "Coconut Palm", latin: "Cocos nucifera", color: "#6e8e38", cat: "trees" },
-      { id: "pomegranate", name: "Pomegranate", latin: "Punica granatum", color: "#c92b32", cat: "trees" },
-      { id: "fig", name: "Fig", latin: "Ficus carica", color: "#683b6e", cat: "trees" },
-      { id: "pear", name: "Pear", latin: "Pyrus communis", color: "#a5be3f", cat: "trees" },
-      { id: "strawberry", name: "Strawberry", latin: "Fragaria × ananassa", color: "#d41b22", cat: "trees" }
-    ];
-    const veggieOrder = [
-      { id: "tomato", name: "Tomato", latin: "Solanum lycopersicum", color: "#de2418", cat: "veggies" },
-      { id: "carrot", name: "Carrot", latin: "Daucus carota", color: "#f07218", cat: "veggies" },
-      { id: "corn", name: "Corn", latin: "Zea mays", color: "#f2c12c", cat: "veggies" },
-      { id: "pumpkin", name: "Pumpkin", latin: "Cucurbita pepo", color: "#e66512", cat: "veggies" },
-      { id: "eggplant", name: "Eggplant", latin: "Solanum melongena", color: "#6b2680", cat: "veggies" },
-      { id: "pepper", name: "Bell Pepper", latin: "Capsicum annuum", color: "#e63b22", cat: "veggies" },
-      { id: "cabbage", name: "Cabbage", latin: "Brassica oleracea", color: "#78b86e", cat: "veggies" },
-      { id: "broccoli", name: "Broccoli", latin: "Brassica oleracea var. italica", color: "#2e7029", cat: "veggies" },
-      { id: "onion", name: "Red Onion", latin: "Allium cepa", color: "#8f2c55", cat: "veggies" },
-      { id: "cucumber", name: "Cucumber", latin: "Cucumis sativus", color: "#3b8a29", cat: "veggies" },
-      { id: "radish", name: "Radish", latin: "Raphanus sativus", color: "#d91c3a", cat: "veggies" },
-      { id: "pea", name: "Green Pea", latin: "Pisum sativum", color: "#56a331", cat: "veggies" }
-    ];
-    const animalOrder = [
-      { id: "cow", name: "Cow", latin: "Bos taurus", color: "#262626", cat: "animals" },
-      { id: "buffalo", name: "Water Buffalo", latin: "Bubalus bubalis", color: "#34373e", cat: "animals" },
-      { id: "horse", name: "Horse", latin: "Equus caballus", color: "#8b4726", cat: "animals" },
-      { id: "donkey", name: "Donkey", latin: "Equus africanus asinus", color: "#7c756d", cat: "animals" },
-      { id: "sheep", name: "Sheep", latin: "Ovis aries", color: "#ede7d8", cat: "animals" },
-      { id: "goat", name: "Goat", latin: "Capra hircus", color: "#bfa882", cat: "animals" },
-      { id: "alpaca", name: "Alpaca", latin: "Vicugna pacos", color: "#e8dcc4", cat: "animals" },
-      { id: "chicken", name: "Chicken", latin: "Gallus gallus domesticus", color: "#b85d2e", cat: "animals" },
-      { id: "rooster", name: "Rooster", latin: "Gallus gallus domesticus", color: "#9e2a1c", cat: "animals" },
-      { id: "duck", name: "Duck", latin: "Anas platyrhynchos", color: "#2c6e49", cat: "animals" },
-      { id: "goose", name: "Goose", latin: "Anser anser domesticus", color: "#f2efe9", cat: "animals" },
-      { id: "turkey", name: "Turkey", latin: "Meleagris gallopavo", color: "#5e3824", cat: "animals" },
-      { id: "rabbit", name: "Rabbit", latin: "Oryctolagus cuniculus", color: "#c89d72", cat: "animals" },
-      { id: "dog", name: "Farm Dog", latin: "Canis lupus familiaris", color: "#242424", cat: "animals" },
-      { id: "cat", name: "Barn Cat", latin: "Felis catus", color: "#d4813b", cat: "animals" }
-    ];
-    const placeOrder = [
-      { id: "barn", name: "Red Barn", latin: "Gambrel Timber Barn", color: "#a82820", cat: "places" },
-      { id: "silo", name: "Grain Silo", latin: "Galvanized Tower & Auger", color: "#9da8b3", cat: "places" },
-      { id: "farmhouse", name: "Farmhouse", latin: "Wrap-Around Porch Homestead", color: "#dfd3be", cat: "places" },
-      { id: "greenhouse", name: "Greenhouse", latin: "Glass & Cedar Conservatory", color: "#6aa89e", cat: "places" },
-      { id: "windmill", name: "Windmill", latin: "Lattice Water-Pump Tower", color: "#8b98a6", cat: "places" },
-      { id: "coop", name: "Chicken Coop", latin: "Elevated Coop & Wire Run", color: "#9e683b", cat: "places" },
-      { id: "stable", name: "Horse Stable", latin: "Dutch-Door Paddock Barn", color: "#784c2e", cat: "places" },
-      { id: "woodshed", name: "Tool Shed", latin: "Open-Bay Hay & Tool Shelter", color: "#8c6b4a", cat: "places" },
-      { id: "watermill", name: "Watermill", latin: "Stone Gristmill & Wheel", color: "#7a7972", cat: "places" },
-      { id: "wheatfield", name: "Wheat Field", latin: "Golden Cereal Crop Plot", color: "#d8a836", cat: "places" },
-      { id: "pasture", name: "Pasture", latin: "Fenced Meadow Paddock", color: "#5c8c38", cat: "places" },
-      { id: "orchard_land", name: "Orchard Plot", latin: "Trellised Fruit Tree Rows", color: "#688e3e", cat: "places" },
-      { id: "rice_paddy", name: "Rice Terrace", latin: "Flooded Stepped Paddy Field", color: "#4c8a72", cat: "places" },
-      { id: "vineyard", name: "Vineyard", latin: "Trellised Grapevine Slope", color: "#683c7a", cat: "places" },
-      { id: "pond", name: "Farm Pond", latin: "Spring-Fed Irrigation Pond", color: "#2e6e7c", cat: "places" }
-    ];
-    const elementOrder = [
-      { id: "tractor", name: "Tractor", latin: "Row-Crop Diesel Tractor", color: "#b8241c", cat: "elements" },
-      { id: "plow", name: "Plow", latin: "3-Bottom Moldboard Plow", color: "#296a38", cat: "elements" },
-      { id: "wagon", name: "Harvest Wagon", latin: "Spoked-Wheel Timber Wagon", color: "#875b36", cat: "elements" },
-      { id: "wheelbarrow", name: "Wheelbarrow", latin: "Single-Wheel Steel Cart", color: "#35783a", cat: "elements" },
-      { id: "hay_bale", name: "Hay Bales", latin: "Rolled & Stacked Bales + Fork", color: "#d9af43", cat: "elements" },
-      { id: "scarecrow", name: "Scarecrow", latin: "Flannel & Straw Field Guard", color: "#b52f24", cat: "elements" },
-      { id: "water_well", name: "Water Well", latin: "Fieldstone Windlass Well", color: "#88847b", cat: "elements" },
-      { id: "water_pump", name: "Water Pump", latin: "Cast-Iron Pitcher Pump", color: "#a42420", cat: "elements" },
-      { id: "beehive", name: "Beehive", latin: "Langstroth Wooden Apiary", color: "#eab422", cat: "elements" },
-      { id: "milk_cans", name: "Milk Cans", latin: "Steel Churns & Milking Stool", color: "#cfd7de", cat: "elements" },
-      { id: "woodpile", name: "Woodpile & Axe", latin: "Chopping Stump & Split Logs", color: "#8b5c34", cat: "elements" },
-      { id: "barrel_press", name: "Barrels & Press", latin: "Oak Casks & Basket Cider Press", color: "#7e5330", cat: "elements" },
-      { id: "tools_rack", name: "Tool Rack", latin: "Spade, Rake, Hoe, Scythe & Can", color: "#8f623c", cat: "elements" },
-      { id: "feed_manger", name: "Hay Manger", latin: "Slatted Rack & Oats Grain Sacks", color: "#dfb448", cat: "elements" },
-      { id: "mailbox", name: "Farm Mailbox", latin: "Roadside Post, Box & Sunflowers", color: "#c9241e", cat: "elements" }
-    ];
-    const decorOrder = [
-      { id: "sunflower_patch", name: "Sunflowers", latin: "Helianthus Ornamental Clump", color: "#f4be1e", cat: "decor" },
-      { id: "wildflower_bed", name: "Flower Bed", latin: "Poppies, Daisies & Lavender", color: "#d92822", cat: "decor" },
-      { id: "flower_wagon", name: "Flower Cart", latin: "Painted Planter Display Cart", color: "#e84878", cat: "decor" },
-      { id: "birdbath", name: "Birdbath", latin: "Limestone Pedestal & Songbirds", color: "#c9c4b8", cat: "decor" },
-      { id: "garden_arch", name: "Rose Arch", latin: "Cedar Trellis & Climbing Roses", color: "#d4223a", cat: "decor" },
-      { id: "white_gazebo", name: "Gazebo", latin: "Octagonal Country Pavilion", color: "#f3efe6", cat: "decor" },
-      { id: "picket_arbor", name: "Bench & Lamp", latin: "Teak Bench & Coach Lamppost", color: "#ffbe52", cat: "decor" },
-      { id: "fountain", name: "Stone Fountain", latin: "Two-Tier Scalloped Courtyard Pool", color: "#3b92a6", cat: "decor" },
-      { id: "butterfly_garden", name: "Butterfly Patch", latin: "Coneflowers & Pollinators", color: "#c254b8", cat: "decor" },
-      { id: "fairy_lanterns", name: "String Lanterns", latin: "Cedar Posts & Festoon Bulbs", color: "#ffaa38", cat: "decor" },
-      { id: "rock_garden", name: "Rock Garden", latin: "Mossy Boulders, Ferns & Sage", color: "#527d32", cat: "decor" },
-      { id: "wishing_bridge", name: "Garden Bridge", latin: "Arched Cedar Brook Footbridge", color: "#8f6038", cat: "decor" },
-      { id: "birdhouse_post", name: "Dovecote", latin: "Painted Country Birdhouse", color: "#4b7e5c", cat: "decor" },
-      { id: "hedge_topiary", name: "Topiary Urns", latin: "Boxwood Hedge & Stone Urns", color: "#4b8a32", cat: "decor" },
-      { id: "wind_spinner", name: "Wind Spinner", latin: "Kinetic Copper & Patina Chimes", color: "#c86d3b", cat: "decor" }
-    ];
-    const speciesOrder = [...treeOrder, ...veggieOrder, ...animalOrder, ...placeOrder, ...elementOrder, ...decorOrder];
-    const speciesCache = {};
-    let currentSpeciesId = "apple";
-    let currentCategory = "trees";
-
-    // Build Mode 1: True 3D Volumetric Apple Tree from Nano Banana Assets
-    function buildRealAppleTree(tex) {
-      const barkMat = new THREE.MeshStandardMaterial({
-        map: tex.barkAlbedo,
-        bumpMap: tex.barkBump,
-        bumpScale: 0.045,
-        roughness: 0.90,
-        metalness: 0.02
-      });
-
-      // 1. Flared Buttress Roots (6 organic roots entering the mound)
-      const rootCount = 8;
-      for (let i = 0; i < rootCount; i++) {
-        const ang = (i / rootCount) * Math.PI * 2 + randRange(-0.22, 0.22);
-        const len = randRange(0.72, 1.05);
-        const pts = [
-          new THREE.Vector3(Math.cos(ang) * 0.14, 0.56, Math.sin(ang) * 0.14),
-          new THREE.Vector3(Math.cos(ang) * (len * 0.55), 0.22, Math.sin(ang) * (len * 0.55)),
-          new THREE.Vector3(Math.cos(ang) * len, -0.14, Math.sin(ang) * len)
-        ];
-        const { geo } = createTaperedBranchGeometry(pts, 0.16, 0.032, 22, 18, { uvU: 1, uvV: 1.5 });
-        const rootMesh = new THREE.Mesh(geo, barkMat);
-        rootMesh.castShadow = true;
-        rootMesh.receiveShadow = true;
-        realTreeGroup.add(rootMesh);
-      }
-
-      // 2. Main Trunk (matching hero tree proportions: height ~1.72 before major fork)
-      const trunkPts = [
-        new THREE.Vector3(0, -0.16, 0),
-        new THREE.Vector3(0.03, 0.55, -0.02),
-        new THREE.Vector3(-0.02, 1.15, 0.03),
-        new THREE.Vector3(0.01, 1.72, 0.0)
-      ];
-      const { geo: trunkGeo } = createTaperedBranchGeometry(trunkPts, 0.34, 0.20, 40, 32, {
-        flare: 0.58,
-        gnarl: 0.06,
-        uvU: 2.0,
-        uvV: 2.2
-      });
-      const trunkMesh = new THREE.Mesh(trunkGeo, barkMat);
-      trunkMesh.castShadow = true;
-      trunkMesh.receiveShadow = true;
-      realTreeGroup.add(trunkMesh);
-
-      // 3. Primary Scaffold Boughs (5 wide spreading boughs + 1 central leader)
-      const canopyNodes = [];
-      const appleAnchors = [];
-
-      const primarySpecs = [
-        { az: 0.18, elev: 0.72, len: 2.15, y0: 1.48, r0: 0.135, r1: 0.048 },
-        { az: 1.42, elev: 0.78, len: 2.25, y0: 1.54, r0: 0.132, r1: 0.046 },
-        { az: 2.66, elev: 0.70, len: 2.10, y0: 1.46, r0: 0.128, r1: 0.045 },
-        { az: 3.92, elev: 0.76, len: 2.20, y0: 1.52, r0: 0.132, r1: 0.046 },
-        { az: 5.18, elev: 0.68, len: 2.05, y0: 1.44, r0: 0.126, r1: 0.044 },
-        { az: 0.85, elev: 1.26, len: 2.10, y0: 1.65, r0: 0.118, r1: 0.040 } // Central upper leader
-      ];
-
-      primarySpecs.forEach((spec, pIdx) => {
-        const dx = Math.cos(spec.az) * Math.cos(spec.elev);
-        const dy = Math.sin(spec.elev);
-        const dz = Math.sin(spec.az) * Math.cos(spec.elev);
-
-        const p0 = new THREE.Vector3(dx * 0.08, spec.y0, dz * 0.08);
-        const p1 = p0.clone().add(new THREE.Vector3(dx * spec.len * 0.36 + randRange(-0.1, 0.1), dy * spec.len * 0.34, dz * spec.len * 0.36 + randRange(-0.1, 0.1)));
-        const p2 = p0.clone().add(new THREE.Vector3(dx * spec.len * 0.72 + randRange(-0.14, 0.14), dy * spec.len * 0.72, dz * spec.len * 0.72 + randRange(-0.14, 0.14)));
-        const p3 = p0.clone().add(new THREE.Vector3(dx * spec.len, dy * spec.len * 1.02, dz * spec.len));
-
-        const { geo: bGeo, curve: bCurve } = createTaperedBranchGeometry([p0, p1, p2, p3], spec.r0, spec.r1, 14, 10, {
-          gnarl: 0.05,
-          uvU: 1.2,
-          uvV: 2.4
-        });
-        const bMesh = new THREE.Mesh(bGeo, barkMat);
-        bMesh.castShadow = true;
-        bMesh.receiveShadow = true;
-        realTreeGroup.add(bMesh);
-
-        // Secondary limbs off each primary bough
-        const secCount = pIdx === 5 ? 4 : 3;
-        for (let s = 0; s < secCount; s++) {
-          const tAttach = 0.44 + (s / Math.max(1, secCount - 1)) * 0.52;
-          const sStart = bCurve.getPoint(tAttach);
-          const sTan = bCurve.getTangent(tAttach);
-          const sideSign = s % 2 === 0 ? 1 : -1;
-          const sAz = spec.az + sideSign * randRange(0.38, 0.82) + randRange(-0.18, 0.18);
-          const sElev = randRange(0.28, 0.88);
-          const sLen = randRange(0.95, 1.48);
-
-          const sDir = new THREE.Vector3(
-            Math.cos(sAz) * Math.cos(sElev),
-            Math.sin(sElev),
-            Math.sin(sAz) * Math.cos(sElev)
-          ).lerp(sTan, 0.28).normalize();
-
-          const sMid = sStart.clone().addScaledVector(sDir, sLen * 0.52).add(new THREE.Vector3(randRange(-0.08, 0.08), 0.10, randRange(-0.08, 0.08)));
-          const sEnd = sStart.clone().addScaledVector(sDir, sLen);
-
-          const rSec0 = THREE.MathUtils.lerp(spec.r0, spec.r1, tAttach) * 0.72;
-          const { geo: sGeo, curve: sCurve } = createTaperedBranchGeometry([sStart, sMid, sEnd], rSec0, 0.020, 10, 7, {
-            gnarl: 0.04,
-            uvU: 1.0,
-            uvV: 1.8
-          });
-          const sMesh = new THREE.Mesh(sGeo, barkMat);
-          sMesh.castShadow = true;
-          sMesh.receiveShadow = true;
-          realTreeGroup.add(sMesh);
-
-          canopyNodes.push({ pos: sCurve.getPoint(0.72), scale: randRange(1.05, 1.32), inner: true });
-
-          // Tertiary twigs off each secondary limb
-          const twCount = 3;
-          for (let tw = 0; tw < twCount; tw++) {
-            const tt = 0.42 + (tw / (twCount - 1)) * 0.56;
-            const twStart = sCurve.getPoint(tt);
-            const twAz = sAz + (tw - 1) * randRange(0.45, 0.75) + randRange(-0.2, 0.2);
-            const twElev = randRange(0.18, 0.92);
-            const twLen = randRange(0.55, 0.92);
-            const twDir = new THREE.Vector3(
-              Math.cos(twAz) * Math.cos(twElev),
-              Math.sin(twElev),
-              Math.sin(twAz) * Math.cos(twElev)
-            ).normalize();
-            const twMid = twStart.clone().addScaledVector(twDir, twLen * 0.52).add(new THREE.Vector3(0, 0.05, 0));
-            const twEnd = twStart.clone().addScaledVector(twDir, twLen);
-
-            const { geo: twGeo, curve: twCurve } = createTaperedBranchGeometry([twStart, twMid, twEnd], 0.022, 0.007, 6, 5, {
-              gnarl: 0.02,
-              uvU: 1.0,
-              uvV: 1.2
-            });
-            const twMesh = new THREE.Mesh(twGeo, barkMat);
-            twMesh.castShadow = true;
-            realTreeGroup.add(twMesh);
-
-            canopyNodes.push({ pos: twEnd.clone(), scale: randRange(0.95, 1.34), inner: false });
-            canopyNodes.push({ pos: twCurve.getPoint(0.55), scale: randRange(0.88, 1.18), inner: false });
-
-            // Register natural hanging apple anchor points beneath twigs
-            if (twEnd.y > 2.0 && rand() < 0.88) {
-              appleAnchors.push(twCurve.getPoint(randRange(0.52, 0.94)));
-            }
-          }
-        }
-      });
-
-      // Add lush upper-crown interior foliage nodes so canopy silhouette is dense & continuous
-      const crownCenter = new THREE.Vector3(0, 3.65, 0);
-      for (let i = 0; i < 48; i++) {
-        const theta = rand() * Math.PI * 2;
-        const phi = randRange(0.15, 1.25);
-        const rad = randRange(0.55, 2.35);
-        const pos = new THREE.Vector3(
-          rad * Math.sin(phi) * Math.cos(theta),
-          3.45 + rad * Math.cos(phi) * 0.85,
-          rad * Math.sin(phi) * Math.sin(theta)
-        );
-        if (pos.y > 2.25) {
-          canopyNodes.push({
-            pos,
-            scale: randRange(1.05, 1.42),
-            inner: pos.distanceTo(crownCenter) < 1.35
-          });
-        }
-      }
-
-      // 4. Volumetric 3D Foliage Clusters using Nano Banana RGBA Leaf Cards
-      const leafMaterials = [
-        new THREE.MeshStandardMaterial({
-          map: tex.leafA,
-          alphaTest: 0.56,
-          side: THREE.DoubleSide,
-          roughness: 0.74,
-          metalness: 0.0
-        }),
-        new THREE.MeshStandardMaterial({
-          map: tex.leafB,
-          alphaTest: 0.56,
-          side: THREE.DoubleSide,
-          roughness: 0.76,
-          metalness: 0.0
-        }),
-        new THREE.MeshStandardMaterial({
-          map: tex.leafC,
-          alphaTest: 0.56,
-          side: THREE.DoubleSide,
-          roughness: 0.84,
-          metalness: 0.0
-        })
-      ];
-
-      const cardGeo = createCurvedFoliageCardGeo(1.05, 1.05, 0.17);
-      const canopyGroup = new THREE.Group();
-      realTreeGroup.add(canopyGroup);
-
-      canopyNodes.forEach((node) => {
-        const cluster = new THREE.Group();
-        cluster.position.copy(node.pos);
-        cluster.scale.setScalar(node.scale);
-
-        // Orient cluster slightly outward from crown center for organic leaf radiation
-        const outDir = new THREE.Vector3().subVectors(node.pos, new THREE.Vector3(0, 2.9, 0)).normalize();
-        const qAlign = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), outDir);
-        cluster.quaternion.copy(qAlign);
-
-        // 3 crossed & tilted cards per cluster -> completely volumetric 360° silhouette
-        const cardSpecs = [
-          { rx: randRange(-0.25, 0.25), ry: randRange(-0.3, 0.3), rz: randRange(-0.4, 0.4), matIdx: node.inner ? 2 : 0 },
-          { rx: randRange(0.65, 1.05), ry: randRange(-0.4, 0.4), rz: randRange(0.4, 1.1), matIdx: node.inner ? 2 : 1 },
-          { rx: randRange(-0.95, -0.55), ry: randRange(0.85, 1.45), rz: randRange(-0.7, 0.5), matIdx: rand() < 0.45 ? 0 : 1 }
-        ];
-
-        cardSpecs.forEach((cs) => {
-          const card = new THREE.Mesh(cardGeo, leafMaterials[cs.matIdx]);
-          card.rotation.set(cs.rx, cs.ry, cs.rz);
-          card.castShadow = true;
-          card.receiveShadow = true;
-          cluster.add(card);
-        });
-
-        canopyGroup.add(cluster);
-        windClusters.push({
-          group: cluster,
-          baseQuat: cluster.quaternion.clone(),
-          phase: rand() * Math.PI * 2,
-          amp: randRange(0.018, 0.042)
-        });
-      });
-
-      // 5. Real 3D Sculpted Apples (LatheGeometry + Nano Banana apple_skin_albedo.png)
-      const appleGeo = createAppleGeo();
-      const stemGeo = new THREE.CylinderGeometry(0.04, 0.055, 0.42, 6);
-      stemGeo.translate(0, 0.85, 0);
-      const calyxGeo = new THREE.ConeGeometry(0.08, 0.10, 5);
-      calyxGeo.rotateX(Math.PI);
-      calyxGeo.translate(0, -0.86, 0);
-
-      const stemMat = new THREE.MeshStandardMaterial({ color: 0x4b3621, roughness: 0.9 });
-      const calyxMat = new THREE.MeshStandardMaterial({ color: 0x3b4922, roughness: 0.95 });
-
-      const appleMaterials = [0xffffff, 0xffece2, 0xf2d9cf].map(
-        (tint) =>
-          new THREE.MeshPhysicalMaterial({
-            map: tex.appleSkin,
-            color: tint,
-            roughness: 0.30,
-            metalness: 0.02,
-            clearcoat: 0.42,
-            clearcoatRoughness: 0.22
-          })
-      );
-
-      // Place outer-crown hanging apples nestled visibly among the outer leaves (below y=4.75)
-      for (let i = 0; i < 58; i++) {
-        const theta = (i / 58) * Math.PI * 2 + randRange(-0.14, 0.14);
-        const phi = randRange(0.46, 1.38);
-        const rad = randRange(2.15, 2.92);
-        const p = new THREE.Vector3(
-          rad * Math.sin(phi) * Math.cos(theta),
-          3.25 + rad * Math.cos(phi) * 0.65,
-          rad * Math.sin(phi) * Math.sin(theta)
-        );
-        if (p.y > 2.05 && p.y < 4.72) appleAnchors.push(p);
-      }
-
-      const applesGroup = new THREE.Group();
-      realTreeGroup.add(applesGroup);
-
-      appleAnchors.forEach((anchor, idx) => {
-        if (anchor.y > 4.75) return; // keep apples nestled inside canopy crown, never floating above top leaves
-        const outVec = new THREE.Vector3(anchor.x, 0, anchor.z).normalize();
-        const fruitPivot = new THREE.Group();
-        fruitPivot.position.set(
-          anchor.x + outVec.x * 0.14 + randRange(-0.05, 0.05),
-          anchor.y - randRange(0.08, 0.16),
-          anchor.z + outVec.z * 0.14 + randRange(-0.05, 0.05)
-        );
-
-        const body = new THREE.Mesh(appleGeo, appleMaterials[idx % appleMaterials.length]);
-        body.castShadow = true;
-        body.receiveShadow = true;
-        fruitPivot.add(body);
-
-        const stem = new THREE.Mesh(stemGeo, stemMat);
-        stem.rotation.z = randRange(-0.18, 0.18);
-        fruitPivot.add(stem);
-
-        const calyx = new THREE.Mesh(calyxGeo, calyxMat);
-        fruitPivot.add(calyx);
-
-        const appleScale = randRange(0.105, 0.138);
-        fruitPivot.scale.setScalar(appleScale);
-        fruitPivot.rotation.set(randRange(-0.16, 0.16), rand() * Math.PI * 2, randRange(-0.16, 0.16));
-        applesGroup.add(fruitPivot);
-
-        windApples.push({
-          group: fruitPivot,
-          baseRotX: fruitPivot.rotation.x,
-          baseRotZ: fruitPivot.rotation.z,
-          phase: rand() * Math.PI * 2
-        });
-      });
-
-      // 5 Fallen Apples resting naturally in the grass near the roots
-      for (let i = 0; i < 5; i++) {
-        const ang = rand() * Math.PI * 2;
-        const d = randRange(0.85, 2.05);
-        const fx = Math.cos(ang) * d;
-        const fz = Math.sin(ang) * d;
-        const fy = 0.22 * Math.exp(-(fx * fx + fz * fz) / 3.8) + 0.015;
-        const fallen = new THREE.Group();
-        fallen.position.set(fx, fy, fz);
-        const body = new THREE.Mesh(appleGeo, appleMaterials[i % appleMaterials.length]);
-        body.castShadow = true;
-        body.receiveShadow = true;
-        fallen.add(body);
-        fallen.add(new THREE.Mesh(stemGeo, stemMat));
-        fallen.scale.setScalar(randRange(0.095, 0.115));
-        fallen.rotation.set(randRange(0.95, 1.45), rand() * Math.PI * 2, randRange(-0.4, 0.4));
-        realTreeGroup.add(fallen);
-      }
-
-      // 6. Drifting Ambient Leaves (tapered botanical leaf shape)
-      const leafShape = new THREE.Shape();
-      leafShape.moveTo(0, 0);
-      leafShape.quadraticCurveTo(0.035, 0.03, 0.08, 0);
-      leafShape.quadraticCurveTo(0.035, -0.03, 0, 0);
-      const leafParticleGeo = new THREE.ShapeGeometry(leafShape);
-      const leafParticleMat = new THREE.MeshStandardMaterial({
-        color: 0x6ea645,
-        roughness: 0.72,
-        side: THREE.DoubleSide
-      });
-      for (let i = 0; i < 18; i++) {
-        const m = new THREE.Mesh(leafParticleGeo, leafParticleMat);
-        const state = {
-          mesh: m,
-          x0: randRange(-2.6, 2.6),
-          z0: randRange(-2.6, 2.6),
-          y: randRange(0.5, 5.2),
-          speed: randRange(0.18, 0.36),
-          phase: rand() * Math.PI * 2
-        };
-        m.position.set(state.x0, state.y, state.z0);
-        realTreeGroup.add(m);
-        driftingLeaves.push(state);
-      }
-    }
-
-    // UI Controls & Presets
-    function renderDock(cat) {
-      currentCategory = cat;
-      document.getElementById("tab-trees").classList.toggle("active", cat === "trees");
-      document.getElementById("tab-veggies").classList.toggle("active", cat === "veggies");
-      document.getElementById("tab-animals").classList.toggle("active", cat === "animals");
-      document.getElementById("tab-places").classList.toggle("active", cat === "places");
-      document.getElementById("tab-elements").classList.toggle("active", cat === "elements");
-      document.getElementById("tab-decor").classList.toggle("active", cat === "decor");
-      const dock = document.getElementById("species-dock");
-      dock.innerHTML = "";
-      const list = cat === "trees"
-        ? treeOrder
-        : (cat === "veggies" ? veggieOrder : (cat === "animals" ? animalOrder : (cat === "places" ? placeOrder : (cat === "elements" ? elementOrder : decorOrder))));
-      list.forEach((sp) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "sp-btn" + (sp.id === currentSpeciesId ? " active" : "");
-        btn.dataset.species = sp.id;
-        btn.innerHTML = `<span class="sp-dot" style="background:${sp.color}"></span>${sp.name}`;
-        btn.addEventListener("click", () => selectSpecies(sp.id));
-        dock.appendChild(btn);
-      });
-    }
-
-    document.getElementById("tab-trees").addEventListener("click", () => {
-      renderDock("trees");
-      if (!treeOrder.find((s) => s.id === currentSpeciesId)) selectSpecies("apple");
-    });
-    document.getElementById("tab-veggies").addEventListener("click", () => {
-      renderDock("veggies");
-      if (!veggieOrder.find((s) => s.id === currentSpeciesId)) selectSpecies("tomato");
-    });
-    document.getElementById("tab-animals").addEventListener("click", () => {
-      renderDock("animals");
-      if (!animalOrder.find((s) => s.id === currentSpeciesId)) selectSpecies("cow");
-    });
-    document.getElementById("tab-places").addEventListener("click", () => {
-      renderDock("places");
-      if (!placeOrder.find((s) => s.id === currentSpeciesId)) selectSpecies("barn");
-    });
-    document.getElementById("tab-elements").addEventListener("click", () => {
-      renderDock("elements");
-      if (!elementOrder.find((s) => s.id === currentSpeciesId)) selectSpecies("tractor");
-    });
-    document.getElementById("tab-decor").addEventListener("click", () => {
-      renderDock("decor");
-      if (!decorOrder.find((s) => s.id === currentSpeciesId)) selectSpecies("sunflower_patch");
-    });
-
-    const smallGroundAnimals = new Set(["chicken", "rooster", "duck", "goose", "turkey", "rabbit", "cat"]);
-
-    function selectSpecies(id, snapImmediate = false) {
-      let meta = speciesOrder.find((s) => s.id === id);
-      if (!meta) {
-        id = "apple";
-        meta = speciesOrder[0];
-      }
-      currentSpeciesId = id;
-      if (meta.cat !== currentCategory) renderDock(meta.cat);
-
-      Object.values(speciesCache).forEach((entry) => {
-        entry.group.visible = false;
-      });
-
-      const isVeggie = meta.cat === "veggies";
-      const isAnimal = meta.cat === "animals";
-      const isPlace = meta.cat === "places";
-      const isElement = meta.cat === "elements";
-      const isDecor = meta.cat === "decor";
-      const registry = isVeggie
-        ? window.VEGGIE_SPECIES
-        : (isAnimal ? window.ANIMAL_SPECIES : (isPlace ? window.PLACE_SPECIES : (isElement ? window.ELEMENT_SPECIES : (isDecor ? window.DECOR_SPECIES : window.FRUIT_SPECIES))));
-      if (!speciesCache[id] && id !== "apple" && registry && registry[id]) {
-        const built = window.HP.withContext(meta.cat, () => registry[id].build());
-        window.HP.enhanceAssetGroup(built.group, { category: meta.cat });
-        orchardRoot.add(built.group);
-        speciesCache[id] = built;
-      }
-
-      const active = speciesCache[id];
-      if (active) {
-        active.group.visible = true;
-        activeWindClusters = active.windClusters || [];
-        activeWindApples = active.windFruits || [];
-        activeIdleParts = active.idleParts || [];
-        applyInspectModes(active.group);
-        updatePolyReadout(active.group);
-      }
-
-      const isGardenBed = isVeggie || id === "strawberry";
-      grassInst.visible = !isGardenBed && !smallGroundAnimals.has(id) && !isPlace && !isElement && !isDecor;
-      const sc = isGardenBed ? 2.6 : (isAnimal ? (smallGroundAnimals.has(id) ? 1.8 : 3.6) : (isPlace ? 7.8 : (isElement || isDecor ? 4.0 : 7.2)));
-      sunLight.shadow.camera.left = -sc;
-      sunLight.shadow.camera.right = sc;
-      sunLight.shadow.camera.top = sc;
-      sunLight.shadow.camera.bottom = -sc;
-      sunLight.shadow.camera.updateProjectionMatrix();
-
-      const titleSuffix = isGardenBed || isAnimal || isPlace || isElement || isDecor || meta.name.includes("Palm") ? "" : " Tree";
-      document.getElementById("badge-title").textContent = `3D ${meta.name}${titleSuffix} · ${meta.latin}`;
-      document.getElementById("badge-sub").textContent = meta.sub || "Procedural 3D Farm Model · Drag to orbit 360°";
-      document.getElementById("badge-dot").style.background = meta.color;
-
-      document.querySelectorAll(".sp-btn").forEach((b) => b.classList.toggle("active", b.dataset.species === id));
-
-      const camCfg = id === "apple"
-        ? { theta: 0.16, phi: 1.44, radius: 9.7, target: [0.35, 2.75, 0] }
-        : registry[id].camera;
-      orbit.goalTheta = camCfg.theta;
-      orbit.goalPhi = camCfg.phi;
-      orbit.goalRadius = camCfg.radius;
-      orbit.goalTarget.set(...camCfg.target);
-      if (snapImmediate) {
-        orbit.theta = orbit.goalTheta;
-        orbit.phi = orbit.goalPhi;
-        orbit.radius = orbit.goalRadius;
-        orbit.target.copy(orbit.goalTarget);
-        applyCameraImmediate();
-      }
-      updateEnvMap(lp.skyTop, lp.skyMid, btn.dataset.light === 'golden' ? 0x5c4c2c : 0x4b6232);
-        renderer.shadowMap.needsUpdate = true;
-    }
-
-    renderDock("trees");
-
-    document.getElementById("collapse-btn").addEventListener("click", () => {
-      const p = document.getElementById("ui-panel");
-      const btn = document.getElementById("collapse-btn");
-      p.classList.toggle("collapsed");
-      btn.textContent = p.classList.contains("collapsed") ? "Show" : "Hide";
-    });
-
-    const camPresets = {
-      front: { theta: 0.16, phi: 1.44, radius: 9.7, target: [0.35, 2.75, 0] },
-      side: { theta: 1.68, phi: 1.42, radius: 9.6, target: [0.2, 2.75, 0] },
-      under: { theta: 0.45, phi: 1.54, radius: 4.3, target: [0, 2.25, 0] },
-      apple: { theta: -0.45, phi: 1.32, radius: 3.6, target: [1.15, 3.25, 1.15] }
-    };
-    document.querySelectorAll("[data-cam]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const key = btn.dataset.cam;
-        const meta = speciesOrder.find((s) => s.id === currentSpeciesId);
-        const reg = meta && meta.cat === "veggies"
-          ? window.VEGGIE_SPECIES
-          : (meta && meta.cat === "animals" ? window.ANIMAL_SPECIES : (meta && meta.cat === "places" ? window.PLACE_SPECIES : (meta && meta.cat === "elements" ? window.ELEMENT_SPECIES : (meta && meta.cat === "decor" ? window.DECOR_SPECIES : window.FRUIT_SPECIES))));
-        const baseCam = currentSpeciesId === "apple"
-          ? { theta: 0.16, phi: 1.44, radius: 9.7, target: [0.35, 2.75, 0] }
-          : reg[currentSpeciesId].camera;
-        let p = baseCam;
-        if (key === "side") {
-          p = { theta: baseCam.theta + 1.52, phi: 1.38, radius: baseCam.radius, target: baseCam.target };
-        } else if (key === "under") {
-          p = { theta: 0.45, phi: 1.52, radius: Math.max(0.95, baseCam.radius * 0.62), target: [0, baseCam.target[1] * 0.85, 0] };
-        } else if (key === "apple") {
-          p = { theta: -0.45, phi: 1.25, radius: Math.max(0.85, baseCam.radius * 0.55), target: [baseCam.target[0] * 0.5, baseCam.target[1], 0.1] };
-        }
-        orbit.goalTheta = p.theta;
-        orbit.goalPhi = p.phi;
-        orbit.goalRadius = p.radius;
-        orbit.goalTarget.set(p.target[0], p.target[1], p.target[2]);
-      });
-    });
-
-    const lightPresets = {
-      day: {
-        sunColor: 0xfff1d6, sunInt: 2.3, sunPos: [-6.5, 11.5, 6.2],
-        skyTop: 0x4a86c6, skyMid: 0x9fd0ea, skyBot: 0xe6efe3, fog: 0xd6e6db, hemi: 0.82
-      },
-      golden: {
-        sunColor: 0xffb86b, sunInt: 2.6, sunPos: [-10.0, 5.2, 6.8],
-        skyTop: 0x3b588e, skyMid: 0xe29f74, skyBot: 0xf6d5a9, fog: 0xe8cab1, hemi: 0.65
-      },
-      overcast: {
-        sunColor: 0xf2f6fa, sunInt: 1.4, sunPos: [-4.0, 12.0, 4.0],
-        skyTop: 0x7c97ad, skyMid: 0xbacbd6, skyBot: 0xdce4e8, fog: 0xcbd6dc, hemi: 1.05
-      }
-    };
-    document.querySelectorAll("[data-light]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("[data-light]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const lp = lightPresets[btn.dataset.light];
-        sunLight.color.setHex(lp.sunColor);
-        sunLight.intensity = lp.sunInt;
-        sunLight.position.set(...lp.sunPos);
-        hemiLight.intensity = lp.hemi;
-        skyUniforms.topColor.value.setHex(lp.skyTop);
-        skyUniforms.midColor.value.setHex(lp.skyMid);
-        skyUniforms.botColor.value.setHex(lp.skyBot);
-        skyUniforms.sunDir.value.set(...lp.sunPos).normalize();
-        scene.fog.color.setHex(lp.fog);
-        updateEnvMap(lp.skyTop, lp.skyMid, btn.dataset.light === 'golden' ? 0x5c4c2c : 0x4b6232);
-        renderer.shadowMap.needsUpdate = true;
-      });
-    });
-
-    const clayMaterial = new THREE.MeshStandardMaterial({
-      color: 0xd9d2c5, roughness: 0.72, metalness: 0.04, side: THREE.DoubleSide
-    });
-    function applyInspectModes(root) {
-      if (!root) return;
-      const isClay = document.getElementById("chk-clay").checked;
-      const isWire = document.getElementById("chk-wireframe").checked;
-      clayMaterial.wireframe = isWire;
-      root.traverse((obj) => {
-        if (!obj.isMesh || !obj.material) return;
-        if (!obj.userData._hpOrigMat) obj.userData._hpOrigMat = obj.material;
-        if (isClay) {
-          obj.material = clayMaterial;
-        } else {
-          obj.material = obj.userData._hpOrigMat;
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          mats.forEach((m) => { if (m && "wireframe" in m) m.wireframe = isWire; });
-        }
-      });
-    }
-    function updatePolyReadout(root) {
-      const el = document.getElementById("stat-poly");
-      if (!el || !root || !window.HP) return;
-      const st = window.HP.measureGroupStats(root);
-      el.textContent = `${st.tris.toLocaleString()} tris · ${st.verts.toLocaleString()} verts · ${st.meshes} meshes`;
-    }
-    function disposeObjectTree(root) {
-      root.traverse((obj) => {
-        if (obj.geometry && !obj.geometry.userData.hpShared) obj.geometry.dispose();
-      });
-    }
-    document.querySelectorAll("[data-quality]").forEach((btn) => {
-      if (btn.dataset.quality === window.HP.CONFIG.tier) {
-        document.querySelectorAll("[data-quality]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-      }
-      btn.addEventListener("click", () => {
-        const tier = btn.dataset.quality;
-        if (window.HP.CONFIG.tier === tier) return;
-        document.querySelectorAll("[data-quality]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        window.HP.CONFIG.tier = tier;
-        Object.keys(speciesCache).forEach((k) => {
-          if (k === "apple") return;
-          const entry = speciesCache[k];
-          if (entry && entry.group) {
-            orchardRoot.remove(entry.group);
-            disposeObjectTree(entry.group);
-          }
-          delete speciesCache[k];
-        });
-        selectSpecies(currentSpeciesId, true);
-      });
-    });
-    document.getElementById("chk-clay").addEventListener("change", () => {
-      const active = speciesCache[currentSpeciesId];
-      if (active) applyInspectModes(active.group);
-    });
-    document.getElementById("chk-wireframe").addEventListener("change", () => {
-      const active = speciesCache[currentSpeciesId];
-      if (active) applyInspectModes(active.group);
-    });
-
-    document.getElementById("chk-orbit").addEventListener("change", (e) => {
-      orbit.autoRotate = e.target.checked;
-    });
-
-    // Expose inspection hook for automated verification
-    window.__TREE_APP__ = { selectSpecies, orbit, camPresets, speciesOrder };
-
-    // Load 3D Apple Tree textures & initialize scene
-    Promise.all([
-      loadTex("./assets/bark_albedo.png", true, true),
-      loadTex("./assets/bark_bump.png", false, true),
-      loadTex("./assets/apple_skin_albedo.png", true, false),
-      loadTex("./assets/foliage_card_a.png", true, false),
-      loadTex("./assets/foliage_card_b.png", true, false),
-      loadTex("./assets/foliage_card_c.png", true, false)
-    ])
-      .then(([barkAlbedo, barkBump, appleSkin, leafA, leafB, leafC]) => {
-        buildRealAppleTree({ barkAlbedo, barkBump, appleSkin, leafA, leafB, leafC });
-        window.HP.enhanceAssetGroup(realTreeGroup, { category: 'trees' });
-        speciesCache["apple"] = { group: realTreeGroup, windClusters, windFruits: windApples };
-        activeWindClusters = windClusters;
-        activeWindApples = windApples;
-
-        const startTree = new URLSearchParams(window.location.search).get("tree") || "apple";
-        selectSpecies(startTree, true);
-        updateEnvMap(lp.skyTop, lp.skyMid, btn.dataset.light === 'golden' ? 0x5c4c2c : 0x4b6232);
-        renderer.shadowMap.needsUpdate = true;
-        document.getElementById("loading-overlay").classList.add("done");
-        window.__TREE_READY__ = true;
-      })
-      .catch((err) => {
-        console.error(err);
-        const banner = document.getElementById("error-banner");
-        banner.style.display = "block";
-        banner.textContent = `${err.message} — Serve this folder over HTTP (e.g. python3 -m http.server) so WebGL can load ./assets/.`;
-        document.getElementById("loading-msg").textContent = "Asset load blocked (see notice below).";
-      });
-
-    // Resize Handler
-    window.addEventListener("resize", () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // Animation Loop
-    const clock = new THREE.Clock();
-    const tmpQuat = new THREE.Quaternion();
-    const windEuler = new THREE.Euler();
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const t = clock.elapsedTime;
-
-      if (orbit.autoRotate && !orbit.dragging) {
-        orbit.goalTheta += dt * 0.24;
-      }
-
-      const damp = 1 - Math.exp(-9 * dt);
-      orbit.theta = THREE.MathUtils.lerp(orbit.theta, orbit.goalTheta, damp);
-      orbit.phi = THREE.MathUtils.lerp(orbit.phi, orbit.goalPhi, damp);
-      orbit.radius = THREE.MathUtils.lerp(orbit.radius, orbit.goalRadius, damp);
-      orbit.target.lerp(orbit.goalTarget, damp);
-      applyCameraImmediate();
-
-      const windOn = document.getElementById("chk-wind").checked;
-      if (windOn && orchardRoot.visible) {
-        for (let i = 0; i < activeWindClusters.length; i++) {
-          const wc = activeWindClusters[i];
-          const s1 = Math.sin(t * 1.45 + wc.phase);
-          const s2 = Math.cos(t * 0.92 + wc.phase * 1.3);
-          windEuler.set(s1 * wc.amp, s2 * wc.amp * 0.8, s1 * wc.amp * 0.6);
-          tmpQuat.setFromEuler(windEuler);
-          wc.group.quaternion.multiplyQuaternions(wc.baseQuat, tmpQuat);
-        }
-        for (let i = 0; i < activeWindApples.length; i++) {
-          const wa = activeWindApples[i];
-          wa.group.rotation.x = wa.baseRotX + Math.sin(t * 1.7 + wa.phase) * 0.04;
-          wa.group.rotation.z = wa.baseRotZ + Math.cos(t * 1.35 + wa.phase) * 0.04;
-        }
-        for (let i = 0; i < activeIdleParts.length; i++) {
-          const ip = activeIdleParts[i];
-          if (ip.spin) {
-            ip.mesh.rotation[ip.axis] = ip.base + t * ip.spin;
-          } else {
-            ip.mesh.rotation[ip.axis] = ip.base + Math.sin(t * ip.freq + ip.phase) * ip.amp;
-          }
-        }
-        for (let i = 0; i < driftingLeaves.length; i++) {
-          const dl = driftingLeaves[i];
-          dl.y -= dl.speed * dt;
-          if (dl.y < 0.1) dl.y = 5.1;
-          dl.mesh.position.set(
-            dl.x0 + Math.sin(t * 0.9 + dl.phase) * 0.45,
-            dl.y,
-            dl.z0 + Math.cos(t * 0.7 + dl.phase) * 0.45
-          );
-          dl.mesh.rotation.set(t * 1.1 + dl.phase, t * 0.8, t * 0.6);
-        }
-      }
-
-      renderer.render(scene, camera);
-    }
-    animate();
-  })();
-  </script>
-</body>
+    <div id="loading-overlay">
+      <div class="spinner"></div>
+      <div id="loading-msg">Loading farm world…</div>
+    </div>
+    <div id="error-banner"></div>
+
+    <script src="./vendor/three.min.js"></script>
+    <script src="./engine/highpoly_engine.js"></script>
+    <script src="./models/trees.js"></script>
+    <script src="./models/veggies.js"></script>
+    <script src="./models/animals_helpers.js"></script>
+    <script src="./models/animals_livestock.js"></script>
+    <script src="./models/animals_poultry.js"></script>
+    <script src="./models/animals_small.js"></script>
+    <script src="./models/places_helpers.js"></script>
+    <script src="./models/places_buildings_a.js"></script>
+    <script src="./models/places_buildings_b.js"></script>
+    <script src="./models/places_lands.js"></script>
+    <script src="./models/elements_a.js"></script>
+    <script src="./models/elements_b.js"></script>
+    <script src="./models/decor_a.js"></script>
+    <script src="./models/decor_b.js"></script>
+    <script type="module" src="/src/viewer/main.ts"></script>
+  </body>
 </html>
