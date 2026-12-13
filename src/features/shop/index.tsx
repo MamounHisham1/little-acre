@@ -8,7 +8,7 @@ import type { GameState } from '../../game/types';
 import { formatDuration } from '../../ui/format';
 import { GOODS_ICON } from '../../ui/icons';
 import type { Feature, FeatureContext } from '../contracts';
-import type { ModelHandle } from '../../world/api';
+import type { ModelHandle, TapEvent } from '../../world/api';
 
 const PANEL = 'shop';
 const DECOR_PANEL = 'decoration';
@@ -157,9 +157,14 @@ export const shop: Feature = {
       ghost.group.position.set(snapped.x, 0, snapped.z);
     });
 
+    // The tap that puts a decoration down is spent on that. It must not also open the
+    // panel of the decoration that was just standing under the finger.
+    let placingTap: TapEvent | null = null;
+
     onTap(world, (tapped) => {
       const current = moving.value;
       if (!current) return;
+      placingTap = tapped;
       const position = tapped.ground ? clampToFarm(tapped.ground) : null;
       if (position) {
         const result = current.decorationId
@@ -176,7 +181,7 @@ export const shop: Feature = {
     });
 
     onTap(world, (tapped) => {
-      if (!tapped.targetId?.startsWith(PREFIX) || ui.isBusy()) return;
+      if (tapped === placingTap || !tapped.targetId?.startsWith(PREFIX) || ui.isBusy()) return;
       const id = tapped.targetId.slice(PREFIX.length);
       const item = shopItem(
         state.value.decorations.find((decoration) => decoration.id === id)?.decorId ?? '',
