@@ -1,3 +1,4 @@
+import { signal } from '@preact/signals';
 import type { Teaser } from '../../data/levels';
 import type { Feature } from '../contracts';
 
@@ -37,8 +38,13 @@ export const levels: Feature = {
       }, 0);
     });
 
-    async function show(reached: LevelUp): Promise<void> {
-      const image = await ctx.world.silhouette(reached.teaser.model);
+    function show(reached: LevelUp): void {
+      // The screen goes up at once; the silhouette is filled in once it is drawn, so a
+      // slow phone celebrates on time instead of after a pause.
+      const image = signal<string | null>(null);
+      void ctx.world.silhouette(reached.teaser.model).then((drawn) => {
+        image.value = drawn;
+      });
       const LevelUp = () => (
         <div>
           <p class="la-kicker">Level {reached.level}</p>
@@ -51,7 +57,7 @@ export const levels: Feature = {
             </ul>
           )}
           <div class="la-teaser">
-            {image && <img src={image} alt="" />}
+            {image.value && <img src={image.value} alt="" />}
             <div>
               <strong>Coming up: {reached.teaser.name}</strong>
               <br />
