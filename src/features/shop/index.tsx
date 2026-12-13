@@ -89,7 +89,12 @@ export const shop: Feature = {
             .then((handle) => {
               loading.delete(decoration.id);
               if (!stillThere(decoration.id)) handle.remove();
-              else models.set(decoration.id, handle);
+              else {
+                models.set(decoration.id, handle);
+                // The model is what gives the decoration its tap target, so it must be
+                // registered the moment the model is there, not at the next state change.
+                syncDecoration(decoration.id);
+              }
             })
             .catch((error: unknown) => {
               loading.delete(decoration.id);
