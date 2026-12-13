@@ -57,6 +57,8 @@ export interface WorldApi {
   setTimeOfDay(hour: number): void;
   focusOn(target: { position: Vec3; radius: number }, immediate?: boolean): void;
   resetCamera(): void;
+  /** Points the camera at a spot, from a given distance, at once. For pictures and tests. */
+  lookFrom(target: Vec3, radius: number): void;
   screenshot(): Promise<Blob>;
   /** A PNG data URL of the model as a flat dark silhouette on a transparent background. */
   silhouette(speciesId: string): Promise<string | null>;

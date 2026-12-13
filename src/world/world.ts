@@ -276,9 +276,12 @@ export function createWorld(
   const aspect = () => window.innerWidth / Math.max(1, window.innerHeight);
   const home = () => {
     const ratio = aspect();
-    const radius = ratio < 0.75 ? 25 : ratio < 1.1 ? 20 : ratio < 1.6 ? 15 : 13;
+    const radius = ratio < 0.75 ? 25 : ratio < 1.1 ? 20 : ratio < 1.6 ? 15 : 15.5;
+    // On a tall screen the plots would sit high above a stretch of empty meadow, so the
+    // camera looks a little further forward there.
+    const ahead = ratio < 0.75 ? 2.2 : -0.6;
     return {
-      target: [0, CAMERA.targetY, -0.6] as [number, number, number],
+      target: [0, CAMERA.targetY, ahead] as [number, number, number],
       theta: 0,
       phi: 1,
       radius,
@@ -472,9 +475,9 @@ export function createWorld(
 
   // ---- Scenery arrives one model at a time, so the farm shows without waiting for all of them.
   const nextFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  const scenery = opts.lite
-    ? SCENERY.filter((item) => item.id === 'farmhouse' || item.id === 'water_well')
-    : SCENERY;
+  // Without scenery the farm is just its plots: enough to play, and quick to build on a
+  // machine that has no GPU. The full scene is covered by the scene test and the screenshots.
+  const scenery = opts.lite ? [] : SCENERY;
   let disposed = false;
   (async () => {
     for (const item of scenery) {
@@ -531,6 +534,11 @@ export function createWorld(
       }
     },
     resetCamera: () => resetCamera(false),
+    lookFrom(target, radius) {
+      orbit.setGoal({ target: [target.x, target.y, target.z], radius, theta: 0, phi: 1 });
+      clampGoals();
+      orbit.snap();
+    },
     screenshot,
     silhouette,
     tap,

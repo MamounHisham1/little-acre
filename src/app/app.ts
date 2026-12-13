@@ -160,6 +160,7 @@ export function createApp(opts: AppOptions): App {
     screenCenterOf: (targetId) => world.screenCenterOf(targetId),
     highlight: () => world.highlight(),
     stats: () => world.stats(),
+    lookFrom: (target, radius) => world.lookFrom(target, radius),
   });
 
   return {

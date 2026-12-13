@@ -11,6 +11,7 @@ export interface AcreHook {
   screenCenterOf(targetId: string): { x: number; y: number } | null;
   highlight(): string | null;
   stats(): { fps: number; frameMs: number; calls: number; triangles: number };
+  lookFrom(target: { x: number; y: number; z: number }, radius: number): void;
 }
 
 declare global {
