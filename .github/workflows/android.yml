@@ -16,6 +16,10 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 
+# The runner image ships the Android SDK here, with ANDROID_HOME set to it.
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+
 jobs:
   apk:
     name: Build a debug APK
@@ -32,18 +36,17 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
       - name: Provide platform 37, which the project compiles against
         # The SDK manager ships API 37 as "android-37.0", while the build tools look
-        # for "android-37", so the package has to be fetched by its real name and
-        # linked under the name the build expects.
+        # for "android-37": the package is linked under the name the build expects.
         run: |
           set -euo pipefail
-          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+          SDK="$ANDROID_HOME"
           if [ -d "$SDK/platforms/android-37" ]; then echo "android-37 is already there"; exit 0; fi
+          SDKMANAGER="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
           if [ ! -d "$SDK/platforms/android-37.0" ]; then
-            yes | sdkmanager --licenses >/dev/null 2>&1 || true
-            sdkmanager --channel=1 "platforms;android-37.0" "build-tools;37.0.0"
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --channel=1 "platforms;android-37.0" "build-tools;37.0.0"
           fi
           ln -s "$(readlink -f "$SDK/platforms/android-37.0")" "$SDK/platforms/android-37"
           ls "$SDK/platforms"
@@ -72,15 +75,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - uses: android-actions/setup-android@v3
       - name: Provide platform 37, which the project compiles against
         run: |
           set -euo pipefail
-          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+          SDK="$ANDROID_HOME"
           if [ -d "$SDK/platforms/android-37" ]; then echo "android-37 is already there"; exit 0; fi
+          SDKMANAGER="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
           if [ ! -d "$SDK/platforms/android-37.0" ]; then
-            yes | sdkmanager --licenses >/dev/null 2>&1 || true
-            sdkmanager --channel=1 "platforms;android-37.0" "build-tools;37.0.0"
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --channel=1 "platforms;android-37.0" "build-tools;37.0.0"
           fi
           ln -s "$(readlink -f "$SDK/platforms/android-37.0")" "$SDK/platforms/android-37"
           ls "$SDK/platforms"
