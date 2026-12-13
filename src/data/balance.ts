@@ -2,7 +2,10 @@
  * Tunable numbers. The end-to-end builds set VITE_TEST_BALANCE=1, which makes every
  * timer sixty times shorter so tests do not have to wait (CONTRACTS.md section 8).
  */
-const TIME_SCALE = import.meta.env.VITE_TEST_BALANCE === '1' ? 1 / 60 : 1;
+// Outside the browser build (the simulation's own unit tests) there is no build-time
+// environment, and the timers simply keep their real lengths.
+const TEST_BALANCE = import.meta.env?.VITE_TEST_BALANCE === '1';
+const TIME_SCALE = TEST_BALANCE ? 1 / 60 : 1;
 
 export const seconds = (s: number): number => Math.max(50, Math.round(s * 1000 * TIME_SCALE));
 export const minutes = (m: number): number => seconds(m * 60);
