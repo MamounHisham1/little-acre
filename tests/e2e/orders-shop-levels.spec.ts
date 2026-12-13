@@ -159,6 +159,7 @@ test.describe('levels', () => {
     await skipTour(page);
     await act(page, { type: 'xp.add', amount: 1600 });
     await expect(page.locator('.la-modal')).toContainText('Level 8');
+    await expect(page.locator('.la-modal')).toContainText('Coming up: Orchard');
     expect(await pickState(page, (s) => s.player.level)).toBe(8);
     await press(page, 'Keep farming');
   });

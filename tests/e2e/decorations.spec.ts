@@ -1,7 +1,7 @@
 /**
  * Decorations (M13).
  */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { GameState } from '../../src/game/types';
 import { expectNoErrors } from './helpers';
 import {
@@ -23,6 +23,19 @@ function gardener(state: GameState): GameState {
     player: { ...state.player, level: 4, coins: 2000 },
   };
 }
+
+// `pickState` sends the function to the page, so it cannot close over `gazebo` here.
+const rotationOf = (page: Page, id: string): Promise<number | undefined> =>
+  page.evaluate(
+    (id) => window.__acre.getState().decorations.find((d) => d.id === id)?.rotation,
+    id,
+  );
+
+const xOf = (page: Page, id: string): Promise<number | undefined> =>
+  page.evaluate(
+    (id) => window.__acre.getState().decorations.find((d) => d.id === id)?.position.x,
+    id,
+  );
 
 test.describe('decorations', () => {
   test('buy, place, turn, move and put away a gazebo and a fountain', async ({ page }) => {
@@ -65,20 +78,12 @@ test.describe('decorations', () => {
     await tapTarget(page, `decoration:${gazebo.id}`);
     await expect(page.locator('.la-panel')).toContainText('Gazebo');
     await press(page, 'Turn a little');
-    await expect
-      .poll(async () =>
-        pickState(page, (s) => s.decorations.find((d) => d.id === gazebo.id)?.rotation),
-      )
-      .toBeCloseTo(Math.PI / 4, 5);
+    await expect.poll(() => rotationOf(page, gazebo.id)).toBeCloseTo(Math.PI / 4, 5);
 
     // Move it.
     await press(page, 'Move');
     await tapGround(page, 150, 300);
-    await expect
-      .poll(async () =>
-        pickState(page, (s) => s.decorations.find((d) => d.id === gazebo.id)?.position.x),
-      )
-      .toBeLessThan(placed[0].x);
+    await expect.poll(() => xOf(page, gazebo.id)).toBeLessThan(placed[0].x);
 
     // Put the fountain away; it goes back into storage.
     const fountain = first.find((decoration) => decoration.decorId === 'fountain');
