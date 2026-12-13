@@ -21,8 +21,9 @@ test.describe('orders', () => {
   test('three orders at a time; delivering pays out and is replaced at once', async ({ page }) => {
     await openFarm(page);
     await skipTour(page);
+    // Eight of each fills any order and still fits in the silo's fifty units.
     for (const crop of ALL_CROPS)
-      await act(page, { type: 'item.grant', itemId: crop, quantity: 20 });
+      await act(page, { type: 'item.grant', itemId: crop, quantity: 8 });
 
     await press(page, 'Orders');
     await expect(page.locator('.la-row[data-order]')).toHaveCount(3);

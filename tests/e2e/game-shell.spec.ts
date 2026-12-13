@@ -26,6 +26,8 @@ test.describe('the farm scene', () => {
   test('loads with its scenery, and each of the ten plots answers a tap', async ({ page }) => {
     await openFullFarm(page);
     await page.screenshot({ path: 'test-results/farm-scene.png', timeout: 120_000 });
+    // The tour's card covers the plots in the middle of the screen until it is dealt with.
+    await page.evaluate(() => window.__acre.dispatch({ type: 'onboarding.set', step: 'done' }));
 
     const plots = (await page.evaluate(() => window.__acre.targets())).filter((id) =>
       id.startsWith('plot:'),
@@ -41,7 +43,17 @@ test.describe('the farm scene', () => {
       await expect
         .poll(() => page.evaluate(() => window.__acre.highlight()), { timeout: 60_000 })
         .toBe(id);
+      // An empty plot also opens the planting panel, which would cover the next tap.
+      await expect(page.locator('.la-panel')).toContainText('Plant');
+      await page.locator('.la-close').click();
+      await expect(page.locator('.la-panel')).toHaveCount(0);
     }
+    // The ring stays on the last plot the player tapped, even when something else on
+    // the farm changes underneath it.
+    const last = plots[plots.length - 1];
+    await page.evaluate(() => window.__acre.dispatch({ type: 'xp.add', amount: 1 }));
+    await page.waitForTimeout(2500);
+    expect(await page.evaluate(() => window.__acre.highlight())).toBe(last);
     const idle = await page.evaluate(() =>
       window.__acre.getState().plots.every((plot) => plot.producer.phase === 'idle'),
     );
