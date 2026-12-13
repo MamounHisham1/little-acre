@@ -1,16 +1,21 @@
 /**
  * Owner: foundation slice (CONTRACTS.md section 12).
- * M0 scope: the viewer page loads and renders a frame with ?quality=high.
- * The strict no-error assertions and the full 84-species sweep arrive with the
- * milestone M1 commit, because the known loading-screen bug (the stray
- * `updateEnvMap(lp ...)` references) still exists at M0: it throws inside the
- * boot flow, is caught, and surfaces as one console.error plus the error banner.
+ * M1 scope: the loading overlay dismisses, __TREE_READY__ goes true, every one of
+ * the 84 species selects without errors, shadows refresh after a species switch,
+ * and one screenshot per category is written to test-results/.
  */
 import { expect, test } from '@playwright/test';
 import { expectNoErrors, gotoViewer } from './helpers';
 
-// The bug references unbound `lp`/`btn`; its caught error mentions one of them.
-const KNOWN_M0_BUG_SNIPPETS = ['lp is not defined', 'btn is not defined'];
+// One representative species per contract category (CONTRACTS.md section 5).
+const CATEGORY_SHOTS: Array<[string, string]> = [
+  ['fruit', 'apple'],
+  ['veggie', 'tomato'],
+  ['animal', 'cow'],
+  ['place', 'barn'],
+  ['element', 'tractor'],
+  ['decor', 'sunflower_patch'],
+];
 
 test('viewer loads with ?quality=high and renders a frame', async ({ page }) => {
   await gotoViewer(page, '?quality=high');
@@ -59,6 +64,95 @@ test('viewer loads with ?quality=high and renders a frame', async ({ page }) => 
   const second = (await frameInfo())!;
   expect(second.frame, 'the render loop keeps producing frames').toBeGreaterThan(first.frame);
 
-  // M0: only the known bug's console noise is tolerated; nothing else may error.
-  await expectNoErrors(page, { allowConsoleSnippets: KNOWN_M0_BUG_SNIPPETS });
+  await expectNoErrors(page);
+});
+
+test('the loading overlay dismisses and the app reports ready (M1 fix)', async ({ page }) => {
+  test.setTimeout(60000);
+  await gotoViewer(page, '?quality=high');
+
+  // The fix removed the stray updateEnvMap(lp ...) calls, so the boot flow reaches
+  // the overlay dismissal instead of throwing into the error banner.
+  await expect(page.locator('#loading-overlay')).toHaveClass(/done/, { timeout: 30000 });
+  await expect(page.locator('#error-banner')).toBeHidden();
+  await page.waitForFunction(() => window.__TREE_READY__ === true, undefined, { timeout: 30000 });
+  const readyValue = await page.evaluate(() => window.__TREE_READY__);
+  expect(readyValue).toBe(true);
+
+  await expectNoErrors(page);
+});
+
+test('shadows refresh after a species switch (M1 fix)', async ({ page }) => {
+  test.setTimeout(120000);
+  await gotoViewer(page, '?quality=high');
+  await page.waitForFunction(
+    () => window.__TREE_READY__ === true && Boolean(window.__TREE_APP__),
+    undefined,
+    { timeout: 30000 },
+  );
+
+  // Spy on shadowMap.needsUpdate: selectSpecies must set it back to true so the
+  // next frame re-renders shadows with renderer.shadowMap.autoUpdate === false.
+  await page.evaluate(() => {
+    const app = window.__TREE_APP__!;
+    const renderer = app.renderer!;
+    app.shadowRefreshes = 0;
+    const shadowMap = renderer.shadowMap as unknown as Record<string, unknown> & {
+      needsUpdate: boolean;
+    };
+    let value = shadowMap.needsUpdate;
+    Object.defineProperty(shadowMap, 'needsUpdate', {
+      configurable: true,
+      get() {
+        return value;
+      },
+      set(next: boolean) {
+        if (next === true)
+          (app as Record<string, unknown>).shadowRefreshes =
+            ((app.shadowRefreshes as number) ?? 0) + 1;
+        value = next;
+      },
+    });
+  });
+
+  await page.evaluate(() => window.__TREE_APP__!.selectSpecies('cow'));
+  await expect
+    .poll(() => page.evaluate(() => window.__TREE_APP__!.shadowRefreshes ?? 0), { timeout: 20000 })
+    .toBeGreaterThan(0);
+});
+
+test('all 84 species select one by one without errors and screenshots land per category', async ({
+  page,
+}) => {
+  test.setTimeout(900000);
+  await gotoViewer(page, '?quality=high');
+  await page.waitForFunction(
+    () => window.__TREE_READY__ === true && Boolean(window.__TREE_APP__),
+    undefined,
+    { timeout: 30000 },
+  );
+
+  const speciesIds = await page.evaluate(() => window.__TREE_APP__!.speciesOrder.map((s) => s.id));
+  expect(speciesIds).toHaveLength(84);
+
+  for (const id of speciesIds) {
+    await page.evaluate((speciesId) => window.__TREE_APP__!.selectSpecies(speciesId), id);
+  }
+
+  // Every selection must have landed: the dock shows the last species as active
+  // and no page or console error happened along the way.
+  const lastId = speciesIds[speciesIds.length - 1]!;
+  await expect(page.locator(`.sp-btn[data-species="${lastId}"]`)).toHaveClass(/active/, {
+    timeout: 20000,
+  });
+  await expectNoErrors(page);
+
+  for (const [category, speciesId] of CATEGORY_SHOTS) {
+    await page.evaluate((sid) => window.__TREE_APP__!.selectSpecies(sid), speciesId);
+    await expect(page.locator(`.sp-btn[data-species="${speciesId}"]`)).toHaveClass(/active/, {
+      timeout: 30000,
+    });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `test-results/category-${category}.png` });
+  }
 });

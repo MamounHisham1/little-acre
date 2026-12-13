@@ -4,11 +4,11 @@
 // the animation loop). This is the ONLY viewer module allowed to touch the page's
 // DOM; everything else lives in the reusable core.
 //
-// KNOWN BUG, kept deliberately until milestone M1's own commit: the stray
-// `updateEnvMap(lp.skyTop, ...)` lines in selectSpecies and in the boot .then use
-// `lp`/`btn`, which are only bound inside the lighting-preset click handler.
-// Reaching them throws; the boot catch shows the error banner and the loading
-// overlay never gets `done`. M1 removes exactly those two stray lines.
+// KNOWN BUG, fixed in milestone M1: the original page carried two stray
+// `updateEnvMap(lp.skyTop, ...)` lines (in selectSpecies and in the boot .then)
+// whose `lp`/`btn` were only bound inside the lighting-preset click handler, so
+// reaching them threw, the boot catch showed the error banner and the loading
+// overlay never got `done`. M1 removes exactly those two stray lines.
 
 import {
   animalOrder,
@@ -40,7 +40,6 @@ export function startViewerApp() {
   const grassInst = core.grassInst;
   const sunLight = core.lighting.sunLight;
   const species = core.species;
-  const updateEnvMap = core.lighting.updateEnvMap;
 
   // Scene Groups & Orchard Species Registry (metadata tables now come from species-registry)
   const instances = {};
@@ -223,7 +222,6 @@ export function startViewerApp() {
       orbit.target.copy(orbit.goalTarget);
       orbit.applyCameraImmediate();
     }
-    updateEnvMap(lp.skyTop, lp.skyMid, btn.dataset.light === 'golden' ? 0x5c4c2c : 0x4b6232);
     renderer.shadowMap.needsUpdate = true;
   }
 
@@ -401,7 +399,6 @@ export function startViewerApp() {
 
       const startTree = new URLSearchParams(window.location.search).get('tree') || 'apple';
       await selectSpecies(startTree, true);
-      updateEnvMap(lp.skyTop, lp.skyMid, btn.dataset.light === 'golden' ? 0x5c4c2c : 0x4b6232);
       renderer.shadowMap.needsUpdate = true;
       document.getElementById('loading-overlay').classList.add('done');
       window.__TREE_READY__ = true;
