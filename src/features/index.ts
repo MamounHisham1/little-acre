@@ -1,8 +1,11 @@
 import type { Feature } from './contracts';
+import { daynight } from './daynight';
+import { demo } from './demo';
 import { levels } from './levels';
 import { onboarding } from './onboarding';
 import { orders } from './orders';
 import { planting } from './planting';
+import { postcard } from './postcard';
 import { producers } from './producers';
 import { shop } from './shop';
 /**
@@ -10,4 +13,4 @@ import { shop } from './shop';
  * the others only through state, actions and events.
  */
 export const features: Feature[] = [
-  planting,\n  orders,\n  producers,\n  shop,\n  levels,\n  onboarding,\n];
+  planting,\n  orders,\n  producers,\n  shop,\n  levels,\n  onboarding,\n  postcard,\n  demo,\n];
