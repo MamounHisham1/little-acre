@@ -66,7 +66,7 @@ export async function state(page: Page): Promise<Record<string, unknown> | null>
   return page.evaluate(() => {
     const acre = window.__acre;
     if (acre && typeof acre.getState === 'function') {
-      return (acre.getState() as Record<string, unknown>) ?? null;
+      return acre.getState() as unknown as Record<string, unknown>;
     }
     return null;
   });

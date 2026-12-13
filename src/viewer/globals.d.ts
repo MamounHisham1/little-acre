@@ -64,7 +64,6 @@ declare global {
       [key: string]: unknown;
     };
     __TREE_READY__?: boolean;
-    __acre?: Record<string, unknown>;
   }
 }
 

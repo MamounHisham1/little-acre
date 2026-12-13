@@ -1,0 +1,16 @@
+/* Little Acre palette: cream paper, garden greens, warm wood. */
+:root {
+  --la-cream: #fff8e7;
+  --la-cream-2: #f6ead0;
+  --la-ink: #2f3a26;
+  --la-ink-soft: #5d6a4e;
+  --la-green: #4f8a3d;
+  --la-green-dark: #35642a;
+  --la-gold: #e9b53a;
+  --la-gold-dark: #b8841a;
+  --la-red: #c8452f;
+  --la-sky: #9fd0ea;
+  --la-shadow: 0 6px 18px rgba(40, 55, 30, 0.22);
+  --la-radius: 16px;
+  --la-font: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+}

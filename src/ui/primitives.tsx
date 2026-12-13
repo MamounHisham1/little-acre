@@ -1,0 +1,252 @@
+import { render } from 'preact';
+import { signal, type ReadonlySignal } from '@preact/signals';
+import type { ComponentChild } from 'preact';
+import type { LabelSpec, PanelOptions, UiApi, UiButton } from '../features/contracts';
+
+export interface UiRoots {
+  topLeft: HTMLElement;
+  topRight: HTMLElement;
+  bottom: HTMLElement;
+  labels: HTMLElement;
+  panel: HTMLElement;
+  modal: HTMLElement;
+  toasts: HTMLElement;
+}
+
+type ToastKind = 'info' | 'success' | 'error';
+interface Toast {
+  id: number;
+  message: string;
+  kind: ToastKind;
+}
+
+const ICON: Record<ToastKind, string> = { info: '💬', success: '✅', error: '⚠️' };
+
+function UiButtonView({ button }: { button: UiButton }) {
+  const badge = button.badge?.value ?? 0;
+  const lit = button.highlight?.value ?? false;
+  return (
+    <button
+      type="button"
+      class={`la-btn${lit ? ' la-btn--lit' : ''}`}
+      data-button={button.id}
+      onClick={() => button.onClick()}
+    >
+      <span class="la-btn__icon" aria-hidden="true">
+        {button.icon}
+      </span>
+      <span class="la-btn__label">{button.label}</span>
+      {badge > 0 && <span class="la-btn__badge">{badge}</span>}
+    </button>
+  );
+}
+
+function ButtonArea({
+  list,
+  area,
+}: {
+  list: ReadonlySignal<UiButton[]>;
+  area: 'bottom' | 'topRight';
+}) {
+  return (
+    <div class={`la-bar la-bar--${area}`}>
+      {list.value
+        .filter((button) => (button.area ?? 'bottom') === area)
+        .map((button) => (
+          <UiButtonView key={button.id} button={button} />
+        ))}
+    </div>
+  );
+}
+
+export function createUi(
+  roots: UiRoots,
+): UiApi & { updateLabels(placement: (id: string) => { x: number; y: number } | null): void } {
+  const list = signal<UiButton[]>([]);
+  const panelState = signal<PanelOptions | null>(null);
+  const modalState = signal<ComponentChild | null>(null);
+  const toasts = signal<Toast[]>([]);
+  const labels = signal<LabelSpec[]>([]);
+  const labelElements = new Map<string, HTMLElement>();
+  let nextToast = 1;
+
+  function Panel() {
+    const current = panelState.value;
+    if (!current) return null;
+    return (
+      <div class="la-backdrop" onClick={() => (panelState.value = null)}>
+        <section
+          class="la-panel"
+          role="dialog"
+          aria-label={current.title}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <header class="la-panel__head">
+            <h2>{current.title}</h2>
+            <button
+              type="button"
+              class="la-close"
+              aria-label="Close"
+              onClick={() => (panelState.value = null)}
+            >
+              ✕
+            </button>
+          </header>
+          <div class="la-panel__body" key={current.id}>
+            {current.content}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  function Modal() {
+    const content = modalState.value;
+    if (!content) return null;
+    return (
+      <div class="la-backdrop la-backdrop--dim">
+        <section class="la-modal" role="dialog">
+          {content}
+        </section>
+      </div>
+    );
+  }
+
+  function Toasts() {
+    return (
+      <div class="la-toasts" aria-live="polite">
+        {toasts.value.map((toast) => (
+          <div key={toast.id} class={`la-toast la-toast--${toast.kind}`}>
+            <span aria-hidden="true">{ICON[toast.kind]}</span>
+            {toast.message}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  function Label({ spec }: { spec: LabelSpec }) {
+    const ref = (element: HTMLElement | null) => {
+      if (element) labelElements.set(spec.id, element);
+      else labelElements.delete(spec.id);
+    };
+    return (
+      <div
+        ref={ref}
+        class={`la-label la-label--${spec.kind ?? 'info'}`}
+        data-label={spec.id}
+        style="opacity:0"
+      >
+        {spec.text}
+      </div>
+    );
+  }
+
+  function Labels() {
+    return (
+      <div class="la-labels-inner">
+        {labels.value.map((spec) => (
+          <Label key={spec.id} spec={spec} />
+        ))}
+      </div>
+    );
+  }
+
+  render(<ButtonArea list={list} area="bottom" />, roots.bottom);
+  render(<ButtonArea list={list} area="topRight" />, roots.topRight);
+  render(<Panel />, roots.panel);
+  render(<Modal />, roots.modal);
+  render(<Toasts />, roots.toasts);
+  render(<Labels />, roots.labels);
+
+  return {
+    addButton(button) {
+      list.value = [...list.value.filter((item) => item.id !== button.id), button];
+      return () => {
+        list.value = list.value.filter((item) => item.id !== button.id);
+      };
+    },
+    panel: {
+      open(options) {
+        panelState.value = options;
+      },
+      close(id) {
+        const current = panelState.value;
+        if (current && (id === undefined || current.id === id)) panelState.value = null;
+      },
+      isOpen: (id) => panelState.value?.id === id,
+    },
+    modal: {
+      show(content) {
+        modalState.value = content;
+      },
+      close() {
+        modalState.value = null;
+      },
+    },
+    toast(message, kind = 'info') {
+      const toast = { id: nextToast++, message, kind };
+      toasts.value = [...toasts.value.slice(-2), toast];
+      window.setTimeout(() => {
+        toasts.value = toasts.value.filter((item) => item.id !== toast.id);
+      }, 3400);
+    },
+    confirm(options) {
+      return new Promise<boolean>((resolve) => {
+        modalState.value = (
+          <div class="la-confirm">
+            <h2>{options.title}</h2>
+            <p>{options.body}</p>
+            <div class="la-confirm__row">
+              <button
+                type="button"
+                class="la-action"
+                onClick={() => {
+                  modalState.value = null;
+                  resolve(false);
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                class="la-action la-action--primary"
+                onClick={() => {
+                  modalState.value = null;
+                  resolve(true);
+                }}
+              >
+                {options.confirmLabel ?? 'OK'}
+              </button>
+            </div>
+          </div>
+        );
+      });
+    },
+    labels: {
+      set: (label) => {
+        const rest = labels.value.filter((item) => item.id !== label.id);
+        labels.value = [...rest, label];
+      },
+      remove: (id) => {
+        labels.value = labels.value.filter((item) => item.id !== id);
+      },
+      clear: () => {
+        labels.value = [];
+      },
+    },
+    updateLabels(placement) {
+      for (const [id, element] of labelElements) {
+        const at = placement(id);
+        if (!at) {
+          element.style.opacity = '0';
+          continue;
+        }
+        element.style.opacity = '1';
+        element.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`;
+      }
+    },
+  };
+}
+
+export type { ReadonlySignal };
