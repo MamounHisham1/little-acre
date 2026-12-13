@@ -7,6 +7,7 @@
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
     "strict": true,
+    "allowJs": true,
     "noEmit": true,
     "esModuleInterop": true,
     "isolatedModules": true,
@@ -16,5 +17,5 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "shared", "site/src"]
+  "include": ["src", "tests", "shared", "site/src", "services/waitlist"]
 }
