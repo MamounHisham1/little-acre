@@ -3,6 +3,7 @@ import {
   ORDER_STALE_MS,
   STARTING_BARN,
   STARTING_COINS,
+  STARTING_ROADSIDE_CRATES,
   STARTING_SILO,
 } from '../data/balance';
 import { PLOT_POSITIONS } from '../data/farm';
@@ -28,6 +29,7 @@ export function createInitialState(now: number): GameState {
     })),
     producers: [],
     orders: { active: [], completed: 0, nextRefreshAt: now + ORDER_STALE_MS },
+    roadside: { crates: [], maxCrates: STARTING_ROADSIDE_CRATES },
     decorations: [],
     owned: {},
     unlocks: { seen: [] },

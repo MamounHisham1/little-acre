@@ -1,3 +1,4 @@
+import { STARTING_ROADSIDE_CRATES } from '../data/balance';
 import type { GameState } from './types';
 
 export const SAVE_KEY = 'little-acre.save.v1';
@@ -13,7 +14,11 @@ export function deserialize(raw: string | null): GameState | null {
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    return isSave(parsed) ? parsed : null;
+    if (!isSave(parsed)) return null;
+    if (!parsed.roadside) {
+      return { ...parsed, roadside: { crates: [], maxCrates: STARTING_ROADSIDE_CRATES } };
+    }
+    return parsed;
   } catch {
     return null;
   }

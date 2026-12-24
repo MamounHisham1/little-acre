@@ -13,10 +13,28 @@ export interface Plot {
   producer: ProducerState;
 }
 
+export interface ProductionJob {
+  recipeId: string;
+  startedAt: number;
+  readyAt: number;
+}
+
+export interface RoadsideCrate {
+  id: string;
+  itemId: GoodsId;
+  quantity: number;
+  price: number;
+  listedAt: number;
+  sellAt: number;
+  soldAt: number | null;
+}
+
 export interface Producer {
   id: string;
   kind: 'coop' | 'pasture' | 'windmill';
   producer: ProducerState;
+  queue?: ProductionJob[];
+  maxSlots?: number;
 }
 
 export interface Decoration {
@@ -38,6 +56,7 @@ export interface GameState {
   plots: Plot[];
   producers: Producer[];
   orders: { active: Order[]; completed: number; nextRefreshAt: number };
+  roadside?: { crates: RoadsideCrate[]; maxCrates: number };
   decorations: Decoration[];
   /** shop items bought and not yet placed, and one-time purchases */
   owned: Record<string, number>;
@@ -85,8 +104,12 @@ export type Action =
   | { type: 'plot.harvest'; plotId: string }
   | { type: 'producer.feed'; producerId: string }
   | { type: 'producer.collect'; producerId: string }
+  | { type: 'producer.queue'; producerId: string; recipeId?: string }
   | { type: 'order.fill'; orderId: string }
   | { type: 'order.decline'; orderId: string }
+  | { type: 'roadside.list'; itemId: GoodsId; quantity: number; price: number }
+  | { type: 'roadside.collect'; crateId: string }
+  | { type: 'roadside.cancel'; crateId: string }
   /** onboarding only: puts a template in the first slot */
   | { type: 'orders.ensure'; templateId: string }
   | { type: 'shop.buy'; itemId: string; quantity?: number }
@@ -110,6 +133,11 @@ export type EventName =
   | 'shop.bought'
   | 'item.granted'
   | 'producer.placed'
+  | 'producer.queued'
+  | 'roadside.listed'
+  | 'roadside.sold'
+  | 'roadside.collected'
+  | 'roadside.cancelled'
   | 'decoration.placed'
   | 'decoration.moved'
   | 'decoration.removed'
