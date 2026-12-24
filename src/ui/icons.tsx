@@ -402,3 +402,15 @@ export function ShopItemIcon({
   if (kind === 'storageUpgrade') return <BarnIcon size={size} />;
   return <FlowerIcon size={size} />;
 }
+
+export function Store({ size, title }: IconProps) {
+  return (
+    <svg {...base(size, title)}>
+      {title && <title>{title}</title>}
+      <path d="M3.5 9.5l1.5-5h14l1.5 5" />
+      <path d="M3.5 9.5a2.5 2.5 0 0 0 4.25 1.75A2.5 2.5 0 0 0 12 9.5a2.5 2.5 0 0 0 4.25 1.75A2.5 2.5 0 0 0 20.5 9.5" />
+      <path d="M5 11.5V20h14v-8.5" />
+      <path d="M9.5 20v-5h5v5" />
+    </svg>
+  );
+}
