@@ -20,3 +20,7 @@ export const STORAGE_STEP = 50;
 export const ONBOARDING_FIRST_HARVEST = 12;
 export const XP_PER_HARVEST = 1;
 export const XP_PER_COLLECT = 3;
+export const STARTING_ROADSIDE_CRATES = 4;
+export const MAX_ROADSIDE_CRATES = 10;
+export const ROADSIDE_MIN_BUY_MS = seconds(15);
+export const ROADSIDE_MAX_BUY_MS = seconds(90);
