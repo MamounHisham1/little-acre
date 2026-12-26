@@ -12,7 +12,7 @@ that were rejected).
 
 A cozy 3D farming game for phones and browsers. The player plants crops, feeds animals, fills
 orders, levels up, and decorates a farm. It is built on top of an existing 3D model viewer that
-shows 84 procedurally generated farm models, and it goes online in later phases (visits, trading,
+shows 109 procedurally generated farm models, and it goes online in later phases (visits, trading,
 co-ops, competition).
 
 Stack, already decided: TypeScript, three.js (the existing vendored build), Vite, Preact for the
@@ -32,7 +32,9 @@ UI, Capacitor for the Android app. Pure web. No other engine.
 5. **The laptop is small** (7.6 GB RAM, integrated graphics, other agents running at the same
    time). One dev server and one headless browser at a time per agent. Kill everything you start.
    Never run Gradle or an Android emulator locally: Android is verified in GitHub Actions.
-6. **Never modify the model library** (section 5). It is used exactly as it is.
+6. **Keep the model library pinned** (section 5). The vendored three.js, the engine and the 31
+   model scripts are pinned by SHA-256 in `tests/unit/model-library.test.ts`. A pin changes only
+   together with a decision recorded in DECISIONS.md; any unannounced byte change fails the test.
 7. **Verification before you finish:** `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`
    all pass on your branch, plus the end-to-end specs your slice owns.
 8. **Report format** (your final message): Summary; Decisions made (with rejected alternatives);
@@ -75,31 +77,31 @@ Scripts (exact names, already declared):
 
 ## 4. Repository layout and file ownership
 
-| Path                                                                                                                                                                       | Owner                                 | Contents                                                                                                 |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `package.json`, `pnpm-lock.yaml`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts`, `eslint.config.js`, `.prettierrc`, `.gitignore`           | foundation                            | Toolchain. Nobody else edits these.                                                                      |
-| `.github/workflows/ci.yml`                                                                                                                                                 | foundation                            | Typecheck, lint, unit, build, end-to-end.                                                                |
-| `index.html`                                                                                                                                                               | foundation                            | The model viewer page (existing behaviour, bug fixed).                                                   |
-| `public/vendor/three.min.js`, `public/engine/highpoly_engine.js`, `public/models/*.js`                                                                                     | nobody                                | The model library, byte-identical to the original files. Moved, never edited.                            |
-| `public/assets/*.png`                                                                                                                                                      | nobody                                | The six apple-tree textures. Moved, never edited.                                                        |
-| `src/viewer/**`                                                                                                                                                            | foundation                            | Viewer core (renderer, camera rig, sky, lights, ground, apple tree, species service) and the viewer app. |
-| `src/game/**`                                                                                                                                                              | sim slice                             | Simulation: pure TypeScript, no DOM, no three.js.                                                        |
-| `src/game/types.ts`                                                                                                                                                        | contract (created by the foundation)  | The types of section 7, and nothing else. Only a contract change may edit it.                            |
-| `src/data/**`                                                                                                                                                              | sim slice                             | Content tables.                                                                                          |
-| `src/shared/**`                                                                                                                                                            | sim slice (types only), reused by all | Nothing yet; keep it empty unless a contract says otherwise.                                             |
-| `src/app/**`, `src/main.ts`, `play.html`, `src/world/**`, `src/ui/shell/**`, `src/ui/primitives/**`, `src/styles/**`, `src/features/contracts.ts`, `src/features/index.ts` | shell slice                           | App shell, world API, UI API, feature registry.                                                          |
-| `src/features/<name>/**`                                                                                                                                                   | the slice that owns that feature      | One folder per feature.                                                                                  |
-| `site/**`                                                                                                                                                                  | landing slice                         | Landing page and stats page.                                                                             |
-| `services/waitlist/**`                                                                                                                                                     | landing slice                         | Waitlist, feedback and events API.                                                                       |
-| `shared/**`                                                                                                                                                                | landing slice                         | Browser client for that API, used by the site and by the game.                                           |
-| `.github/workflows/android.yml`, `android/**`, `capacitor.config.ts`                                                                                                       | android slice                         | Capacitor and Android.                                                                                   |
-| `tests/unit/**`                                                                                                                                                            | whoever writes the test               | Unit tests. Colocated `*.test.ts` files are fine too.                                                    |
-| `tests/e2e/**`                                                                                                                                                             | one spec file per slice               | End-to-end specs; each spec names its owner in a header comment.                                         |
-| `docs/**`, `README.md`                                                                                                                                                     | docs only                             | Milestones, contracts, decisions, images.                                                                |
+| Path                                                                                                                                                                       | Owner                                 | Contents                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`, `pnpm-lock.yaml`, `tsconfig.json`, `vite.config.ts`, `vitest.config.ts`, `playwright.config.ts`, `eslint.config.js`, `.prettierrc`, `.gitignore`           | foundation                            | Toolchain. Nobody else edits these.                                                                                                                                       |
+| `.github/workflows/ci.yml`                                                                                                                                                 | foundation                            | Typecheck, lint, unit, build, end-to-end.                                                                                                                                 |
+| `index.html`                                                                                                                                                               | foundation                            | The model viewer page (existing behaviour, bug fixed).                                                                                                                    |
+| `public/vendor/three.min.js`, `public/engine/highpoly_engine.js`, `public/models/*.js`                                                                                     | nobody                                | The model library: the original files moved, then the M2 expansion added 17 scripts and deliberately patched 4 originals (DECISIONS.md). Every file is pinned by SHA-256. |
+| `public/assets/*.png`                                                                                                                                                      | nobody                                | The six apple-tree textures. Moved, never edited.                                                                                                                         |
+| `src/viewer/**`                                                                                                                                                            | foundation                            | Viewer core (renderer, camera rig, sky, lights, ground, apple tree, species service) and the viewer app.                                                                  |
+| `src/game/**`                                                                                                                                                              | sim slice                             | Simulation: pure TypeScript, no DOM, no three.js.                                                                                                                         |
+| `src/game/types.ts`                                                                                                                                                        | contract (created by the foundation)  | The types of section 7, and nothing else. Only a contract change may edit it.                                                                                             |
+| `src/data/**`                                                                                                                                                              | sim slice                             | Content tables.                                                                                                                                                           |
+| `src/shared/**`                                                                                                                                                            | sim slice (types only), reused by all | Nothing yet; keep it empty unless a contract says otherwise.                                                                                                              |
+| `src/app/**`, `src/main.ts`, `play.html`, `src/world/**`, `src/ui/shell/**`, `src/ui/primitives/**`, `src/styles/**`, `src/features/contracts.ts`, `src/features/index.ts` | shell slice                           | App shell, world API, UI API, feature registry.                                                                                                                           |
+| `src/features/<name>/**`                                                                                                                                                   | the slice that owns that feature      | One folder per feature.                                                                                                                                                   |
+| `site/**`                                                                                                                                                                  | landing slice                         | Landing page and stats page.                                                                                                                                              |
+| `services/waitlist/**`                                                                                                                                                     | landing slice                         | Waitlist, feedback and events API.                                                                                                                                        |
+| `shared/**`                                                                                                                                                                | landing slice                         | Browser client for that API, used by the site and by the game.                                                                                                            |
+| `.github/workflows/android.yml`, `android/**`, `capacitor.config.ts`                                                                                                       | android slice                         | Capacitor and Android.                                                                                                                                                    |
+| `tests/unit/**`                                                                                                                                                            | whoever writes the test               | Unit tests. Colocated `*.test.ts` files are fine too.                                                                                                                     |
+| `tests/e2e/**`                                                                                                                                                             | one spec file per slice               | End-to-end specs; each spec names its owner in a header comment.                                                                                                          |
+| `docs/**`, `README.md`                                                                                                                                                     | docs only                             | Milestones, contracts, decisions, images.                                                                                                                                 |
 
-## 5. The model library (unchanged code)
+## 5. The model library (pinned code)
 
-Fifteen files, loaded as classic scripts in this exact order, before any module code runs:
+Thirty-three files, loaded as classic scripts in this exact order, before any module code runs:
 
 1. `vendor/three.min.js`
 2. `engine/highpoly_engine.js`
@@ -117,9 +119,33 @@ Fifteen files, loaded as classic scripts in this exact order, before any module 
 14. `models/elements_b.js`
 15. `models/decor_a.js`
 16. `models/decor_b.js`
+17. `models/fruits_extra.js`
+18. `models/veggies_extra.js`
+19. `models/crops.js`
+20. `models/animals_extra_mammals.js`
+21. `models/animals_extra_birds.js`
+22. `models/characters_a.js`
+23. `models/characters_b.js`
+24. `models/buildings_extra.js`
+25. `models/machinery.js`
+26. `models/tools_extra.js`
+27. `models/production.js`
+28. `models/infrastructure.js`
+29. `models/market_transport.js`
+30. `models/decor_extra.js`
+31. `models/fishing.js`
+32. `models/furniture.js`
+33. `models/nature.js`
 
-Globals they create: `window.THREE`, `window.HP`, `window.FRUIT_SPECIES`, `window.VEGGIE_SPECIES`,
-`window.ANIMAL_SPECIES`, `window.PLACE_SPECIES`, `window.ELEMENT_SPECIES`, `window.DECOR_SPECIES`.
+The first sixteen are the original viewer library, moved out of the repository root. The month-two
+expansion added the last seventeen scripts and deliberately patched four of the originals; DECISIONS.md
+records exactly what changed and why. Every file's SHA-256 is pinned in `tests/unit/model-library.test.ts`.
+
+Globals they create: `window.THREE`, `window.HP`, and the species registries — `FRUIT_SPECIES`,
+`VEGGIE_SPECIES`, `ANIMAL_SPECIES`, `PLACE_SPECIES`, `ELEMENT_SPECIES`, `DECOR_SPECIES` (always
+present), plus `CROP_SPECIES`, `CHARACTER_SPECIES`, `MACHINERY_SPECIES`, `PRODUCTION_SPECIES`,
+`INFRA_SPECIES`, `MARKET_SPECIES`, `FISHING_SPECIES`, `FURNITURE_SPECIES` and `NATURE_SPECIES`
+(checked before use).
 
 A registry entry is `{ name?, latin?, color?, sub?, camera, build() }`. `camera` is
 `{ theta, phi, radius, target }`. `build()` returns `{ group, windClusters, windFruits, idleParts }`;
@@ -128,14 +154,19 @@ trees and vegetables omit `idleParts`. After building, the viewer core must run
 
 The apple tree is not in a registry. The viewer core builds it from the six textures.
 
-Species ids, by category:
+Species ids the game and viewer surface, by category (109 total):
 
 - fruit (12): apple, orange, banana, lemon, cherry, peach, mango, coconut, pomegranate, fig, pear, strawberry
 - veggie (12): tomato, carrot, corn, pumpkin, eggplant, pepper, cabbage, broccoli, onion, cucumber, radish, pea
-- animal (15): cow, buffalo, horse, donkey, sheep, goat, alpaca, chicken, rooster, duck, goose, turkey, rabbit, dog, cat
-- place (15): barn, silo, farmhouse, greenhouse, windmill, coop, stable, woodshed, watermill, orchard_land, wheatfield, pasture, rice_paddy, vineyard, pond
+- animal (30): cow, buffalo, horse, donkey, sheep, goat, alpaca, chicken, rooster, duck, goose, turkey, rabbit, dog, cat, pig, piglet, boar, mule, llama, quail, pigeon, peacock, chick, duckling, lamb, calf, goat_kid, foal, turkey_chick
+- place (15): barn, silo, farmhouse, greenhouse, windmill, coop, stable, woodshed, watermill, wheatfield, pasture, orchard_land, rice_paddy, vineyard, pond
 - element (15): tractor, plow, wagon, wheelbarrow, hay_bale, scarecrow, water_well, water_pump, beehive, milk_cans, woodpile, barrel_press, tools_rack, feed_manger, mailbox
 - decor (15): sunflower_patch, wildflower_bed, flower_wagon, birdbath, garden_arch, white_gazebo, picket_arbor, fountain, butterfly_garden, fairy_lanterns, rock_garden, wishing_bridge, birdhouse_post, hedge_topiary, wind_spinner
+- character (10): farmer, farmer_woman, rancher, shepherd, gardener, baker, dairymaid, blacksmith, veterinarian, fisher
+
+The library also exposes optional registries (crop, machinery, production, infra, market, fishing,
+furniture, nature) whose models are not surfaced in the game's species list yet. The stable, ordered
+id list lives in `src/viewer/species-registry.ts`.
 
 Things every slice must know about these models:
 
@@ -146,7 +177,7 @@ Things every slice must know about these models:
   trees and vegetables are built around y = 0. Calibrate the y offset per category with
   screenshots instead of guessing.
 - **Display names for the five buildings in `places_buildings_b.js` are not in the registry.** The
-  species service carries the display names for all 84.
+  species service carries the display names for all 109.
 
 ## 6. Viewer core (`src/viewer`)
 
@@ -179,8 +210,8 @@ export interface ViewerCore {
 }
 
 export interface SpeciesService {
-  ids(): string[]; // all 84, stable order
-  categoryOf(id: string): Category; // 'fruit' | 'veggie' | 'animal' | 'place' | 'element' | 'decor'
+  ids(): string[]; // all 109, stable order
+  categoryOf(id: string): Category; // 'fruit' | 'veggie' | 'crop' | 'animal' | 'character' | 'place' | 'machinery' | 'element' | 'production' | 'infra' | 'market' | 'decor' | 'fishing' | 'furniture' | 'nature'
   displayName(id: string): string;
   cameraPreset(id: string): CameraPreset | undefined;
   instantiate(id: string): Promise<ModelInstance>; // builds once, then clones; records are rebound to the clone

@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The model library must never be edited (CONTRACTS.md sections 2.6 and 5): the
- * vendored three.js, the highpoly engine and all 31 classic model scripts are used
- * exactly as imported. This test pins the SHA-256 of each file under public/.
+ * The model library is hash-pinned (CONTRACTS.md sections 2.6 and 5): the vendored
+ * three.js, the highpoly engine and the 31 model scripts each have a pinned SHA-256
+ * under public/. A pin only changes together with a decision recorded in DECISIONS.md;
+ * any unannounced byte change fails here.
  */
 const LIBRARY_SHA256: Record<string, string> = {
   'vendor/three.min.js': 'c42075bf2cfe20f15be5659c2fd8993ed631ff0a513ef3bbfad09ad0c7c13f1c',

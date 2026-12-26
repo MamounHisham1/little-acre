@@ -39,7 +39,16 @@ the SDK and 59 GB free, and public repositories get GitHub Actions for free.
 **The vendored three.js stays at r0.180.0.** Upgrading it is a separate change with its own
 regression risk. The model library keeps using the same global object it was written against.
 
-**The model library is never edited.** Its fifteen files are moved into `public/` byte for byte.
+**The model library is pinned, and the one promised exception is on record.** The original sixteen
+files (the vendored three.js, the engine, fourteen model scripts) move into `public/` byte for byte.
+The month-two expansion then adds seventeen more model scripts and deliberately patches four
+originals: triangle winding in `trees.js` and `veggies.js` (faces rendered inside-out), a `NaN`
+guard in `animals_helpers.js`, and material groups, bounding volumes and mirror/vertex-AO hardening
+in `highpoly_engine.js` that the new multi-material models need. Every file's SHA-256 is pinned in
+`tests/unit/model-library.test.ts`; changing a pin goes together with a decision recorded here.
+Rejected: regenerating the four models to keep the originals untouched (the engine fixes are
+rendering bugs that the new content exposed, not content edits), and leaving the bugs in (visible
+artefacts on common models).
 
 **UI: Preact with signals, plain CSS.** Small, well known to coding agents, and no build plugin.
 
@@ -57,7 +66,7 @@ afford. The game adds a `mobile` tier (section 3 of the contracts says `high`; t
 overrules it) and merges every static mesh that shares a material, which brings the farm
 to 131 draw calls. The price is that leaf clusters no longer sway one by one in the game.
 Rejected: leaving the library as it is on every phone (too heavy), and editing the library
-to make lighter models (it is the one part the project promised not to touch).
+to make lighter models (the library stays pinned; see the model-library decision above).
 
 **Emoji stand in for icons inside the game.** Buttons, goods and buildings use emoji so
 there are no icon files to draw yet. The landing page does not: it uses drawn icons. Real
