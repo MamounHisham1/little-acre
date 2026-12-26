@@ -2,7 +2,7 @@ import { ORDER_STALE_MS } from '../data/balance';
 import type { GameState, GameEvent, Producer, ProducerState } from './types';
 import { event } from './events';
 import { replaceOrder } from './orders';
-import { settle } from './producers';
+import { promoteQueuedJob, settle } from './producers';
 
 /** Applies everything that time alone changes. Returns the same object when nothing did. */
 export function tick(state: GameState, now: number): { state: GameState; events: GameEvent[] } {
@@ -78,13 +78,10 @@ function settleProducers(
     let queue = item.queue;
     let itemChanged = false;
 
-    if (producer.phase === 'idle' && queue && queue.length > 0) {
-      const [head, ...rest] = queue;
-      const duration = Math.max(0, head.readyAt - head.startedAt);
-      const startedAt = head.startedAt > now ? now : head.startedAt;
-      const readyAt = head.startedAt > now ? now + duration : head.readyAt;
-      producer = { phase: 'working', recipeId: head.recipeId, startedAt, readyAt };
-      queue = rest;
+    const promoted = promoteQueuedJob(producer, queue, now);
+    if (promoted.changed) {
+      producer = promoted.producer;
+      queue = promoted.queue;
       itemChanged = true;
     }
 
