@@ -46,6 +46,7 @@ import {
   nextProducerId,
   producerMaxSlots,
   producerQueue,
+  promoteQueuedJob,
 } from './producers';
 import { nextRandom } from './rng';
 
@@ -248,8 +249,11 @@ function queueProducer(
   if (recipe.unlockLevel > state.player.level) {
     return fail(state, 'LOCKED', `${recipe.name} unlocks at level ${recipe.unlockLevel}`);
   }
-  const queue = producerQueue(producer);
-  const usedSlots = queue.length + (producer.producer.phase !== 'idle' ? 1 : 0);
+  // Promote the head queued job first, if any, so a new job can never start ahead of it.
+  const promoted = promoteQueuedJob(producer.producer, producerQueue(producer), now);
+  const active = promoted.producer;
+  const queue = promoted.queue ?? [];
+  const usedSlots = queue.length + (active.phase !== 'idle' ? 1 : 0);
   if (usedSlots >= producerMaxSlots(producer)) {
     return fail(state, 'NOT_READY', 'All production slots are full');
   }
@@ -257,13 +261,16 @@ function queueProducer(
     return fail(state, 'INSUFFICIENT_GOODS', `Needs ${formatGoods(recipe.inputs)}`);
   }
   const inventory = applyDelta(state.inventory, negate(recipe.inputs));
-  if (producer.producer.phase === 'idle') {
+  const withPromotion = state.producers.map((candidate) =>
+    candidate.id === producer.id ? { ...candidate, producer: active, queue } : candidate,
+  );
+  if (active.phase === 'idle') {
     const readyAt = now + recipe.durationMs;
     return ok(
       {
         ...state,
         inventory,
-        producers: state.producers.map((candidate) =>
+        producers: withPromotion.map((candidate) =>
           candidate.id === producer.id
             ? {
                 ...candidate,
@@ -283,8 +290,7 @@ function queueProducer(
       ],
     );
   }
-  const lastEnd =
-    queue.length > 0 ? queue[queue.length - 1].readyAt : (producer.producer.readyAt ?? now);
+  const lastEnd = queue.length > 0 ? queue[queue.length - 1].readyAt : (active.readyAt ?? now);
   const startedAt = Math.max(now, lastEnd);
   const readyAt = startedAt + recipe.durationMs;
   const job: ProductionJob = { recipeId: recipe.id, startedAt, readyAt };
@@ -292,7 +298,7 @@ function queueProducer(
     {
       ...state,
       inventory,
-      producers: state.producers.map((candidate) =>
+      producers: withPromotion.map((candidate) =>
         candidate.id === producer.id ? { ...candidate, queue: [...queue, job] } : candidate,
       ),
     },
@@ -314,6 +320,10 @@ function roadsideOf(state: GameState): { crates: RoadsideCrate[]; maxCrates: num
 
 function listRoadside(state: GameState, action: Case<'roadside.list'>, now: number): ActionResult {
   if (!isGoods(action.itemId)) return fail(state, 'INVALID', 'Unknown item');
+  if (Number.isNaN(action.price)) {
+    // NaN survives Math.min/Math.max clamping and would store a crate that never sells.
+    return fail(state, 'INVALID', 'The price must be a number');
+  }
   if (
     !Number.isInteger(action.quantity) ||
     action.quantity < 1 ||
