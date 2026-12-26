@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dist-site/
+coverage/
+public/
+android/
+site/
+services/
+test-results/
+playwright-report/
+.video_agent/
+.zcode/
+pnpm-lock.yaml
+waitlist.db
+*.min.js

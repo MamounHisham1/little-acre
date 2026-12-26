@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#9fd0ea" />
+    <title>Little Acre: a cozy 3D farm</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='36' r='22' fill='%23d63329'/><path d='M32 14c2-6 8-10 12-10-1 6-6 10-12 10z' fill='%235aa444'/></svg>"
+    />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Your farm"></canvas>
+    <div id="ui">
+      <div id="labels"></div>
+      <div class="la-top la-top--left">
+        <div id="hud-top-left"></div>
+        <div id="task-root"></div>
+      </div>
+      <div class="la-top la-top--right">
+        <div id="hud-top-right"></div>
+        <div id="hud-buttons"></div>
+      </div>
+      <div id="controls-left"></div>
+      <div id="controls-right"></div>
+      <div id="guide-root"></div>
+      <div id="feedback-root"></div>
+      <div id="panel-root"></div>
+      <div id="modal-root"></div>
+      <div id="toast-root"></div>
+      <div id="debug" hidden></div>
+    </div>
+    <!-- Shown on a phone held upright, where the game cannot be played. -->
+    <div id="rotate" class="la-rotate" hidden>
+      <div class="la-rotate__card" role="status">
+        <svg
+          width="72"
+          height="72"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="7.5" y="2.8" width="9" height="18.4" rx="2" />
+          <path d="M10.5 18.5h3" />
+        </svg>
+        <p class="la-rotate__title">Turn your phone sideways</p>
+        <p class="la-rotate__note">Little Acre is played in landscape.</p>
+      </div>
+    </div>
+    <div id="boot" class="la-boot">
+      <div class="la-boot__card">Loading your farm…</div>
+    </div>
+    <script>
+      if (
+        typeof CanvasRenderingContext2D !== 'undefined' &&
+        !CanvasRenderingContext2D.prototype.roundRect
+      ) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+          var a = Array.isArray(r) ? r[0] : r || 0;
+          a = Math.max(0, Math.min(a, Math.abs(w) / 2, Math.abs(h) / 2));
+          this.moveTo(x + a, y);
+          this.arcTo(x + w, y, x + w, y + h, a);
+          this.arcTo(x + w, y + h, x, y + h, a);
+          this.arcTo(x, y + h, x, y, a);
+          this.arcTo(x, y, x + w, y, a);
+          this.closePath();
+          return this;
+        };
+      }
+    </script>
+    <script src="./vendor/three.min.js"></script>
+    <script src="./engine/highpoly_engine.js"></script>
+    <script src="./models/trees.js"></script>
+    <script src="./models/veggies.js"></script>
+    <script src="./models/animals_helpers.js"></script>
+    <script src="./models/animals_livestock.js"></script>
+    <script src="./models/animals_poultry.js"></script>
+    <script src="./models/animals_small.js"></script>
+    <script src="./models/places_helpers.js"></script>
+    <script src="./models/places_buildings_a.js"></script>
+    <script src="./models/places_buildings_b.js"></script>
+    <script src="./models/places_lands.js"></script>
+    <script src="./models/elements_a.js"></script>
+    <script src="./models/elements_b.js"></script>
+    <script src="./models/decor_a.js"></script>
+    <script src="./models/decor_b.js"></script>
+    <script src="./models/fruits_extra.js"></script>
+    <script src="./models/veggies_extra.js"></script>
+    <script src="./models/crops.js"></script>
+    <script src="./models/animals_extra_mammals.js"></script>
+    <script src="./models/animals_extra_birds.js"></script>
+    <script src="./models/characters_a.js"></script>
+    <script src="./models/characters_b.js"></script>
+    <script src="./models/buildings_extra.js"></script>
+    <script src="./models/machinery.js"></script>
+    <script src="./models/tools_extra.js"></script>
+    <script src="./models/production.js"></script>
+    <script src="./models/infrastructure.js"></script>
+    <script src="./models/market_transport.js"></script>
+    <script src="./models/decor_extra.js"></script>
+    <script src="./models/fishing.js"></script>
+    <script src="./models/furniture.js"></script>
+    <script src="./models/nature.js"></script>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

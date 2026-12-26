@@ -1,0 +1,22 @@
+/* Little Acre palette: sunlit cream, warm timber, meadow green, honey gold. */
+:root {
+  --la-cream: #fff9ec;
+  --la-cream-2: #f4e6c8;
+  --la-cream-border: rgba(133, 98, 49, 0.28);
+  --la-hud-bg: rgba(34, 46, 29, 0.78);
+  --la-hud-border: rgba(255, 248, 231, 0.24);
+  --la-ink: #27331f;
+  --la-ink-soft: #526045;
+  --la-green: #458234;
+  --la-green-bright: #57a93f;
+  --la-green-dark: #2f5e23;
+  --la-gold: #f0bc38;
+  --la-gold-dark: #a67110;
+  --la-red: #c43d27;
+  --la-sky: #9fd0ea;
+  --la-shadow: 0 6px 20px rgba(24, 36, 18, 0.28);
+  --la-shadow-sm: 0 3px 10px rgba(24, 36, 18, 0.22);
+  --la-radius: 16px;
+  --la-stick-size: clamp(94px, 27vh, 140px);
+  --la-font: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+}

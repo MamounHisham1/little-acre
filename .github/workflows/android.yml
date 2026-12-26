@@ -1,0 +1,123 @@
+name: Android
+
+# Builds a debug APK from every push and opens it once on an emulator. The laptop
+# cannot run Gradle or an emulator, so this is where the Android build is verified
+# (DECISIONS.md). The APK is attached to the run for installing on a real phone.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+# The runner image ships the Android SDK here, with ANDROID_HOME set to it.
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+
+jobs:
+  apk:
+    name: Build a debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Provide platform 37, which the project compiles against
+        # The SDK manager ships API 37 as "android-37.0", while the build tools look
+        # for "android-37": the package is linked under the name the build expects.
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME"
+          if [ -d "$SDK/platforms/android-37" ]; then echo "android-37 is already there"; exit 0; fi
+          SDKMANAGER="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
+          if [ ! -d "$SDK/platforms/android-37.0" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --channel=1 "platforms;android-37.0" "build-tools;37.0.0"
+          fi
+          ln -s "$(readlink -f "$SDK/platforms/android-37.0")" "$SDK/platforms/android-37"
+          ls "$SDK/platforms"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run android:build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: little-acre-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  smoke:
+    name: Open it on an emulator
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Provide platform 37, which the project compiles against
+        run: |
+          set -euo pipefail
+          SDK="$ANDROID_HOME"
+          if [ -d "$SDK/platforms/android-37" ]; then echo "android-37 is already there"; exit 0; fi
+          SDKMANAGER="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
+          if [ ! -d "$SDK/platforms/android-37.0" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --channel=1 "platforms;android-37.0" "build-tools;37.0.0"
+          fi
+          ln -s "$(readlink -f "$SDK/platforms/android-37.0")" "$SDK/platforms/android-37"
+          ls "$SDK/platforms"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run android:build
+      - name: Launch the app and watch for a crash
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 2048M
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell monkey -p app.littleacre.game -c android.intent.category.LAUNCHER 1
+            # The farm builds its models before the first frame; give it time.
+            sleep 45
+            adb shell screencap -p /sdcard/little-acre-smoke.png
+            adb pull /sdcard/little-acre-smoke.png little-acre-smoke.png
+            if adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime: Process: app.littleacre.game"; then
+              echo "The app crashed on start."
+              exit 1
+            fi
+            if ! adb shell pidof app.littleacre.game >/dev/null; then
+              echo "The app is not running any more."
+              exit 1
+            fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: little-acre-emulator-screenshot
+          path: little-acre-smoke.png
+          if-no-files-found: ignore
+          retention-days: 14
