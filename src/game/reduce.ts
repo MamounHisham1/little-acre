@@ -1,13 +1,17 @@
 import {
   ONBOARDING_FIRST_HARVEST,
+  ROADSIDE_MAX_BUY_MS,
+  ROADSIDE_MIN_BUY_MS,
+  STARTING_ROADSIDE_CRATES,
   STORAGE_STEP,
   XP_PER_COLLECT,
   XP_PER_HARVEST,
 } from '../data/balance';
 import { CROPS, isCrop, type CropId } from '../data/crops';
 import { clampToFarm } from '../data/farm';
-import { isGoods } from '../data/goods';
+import { GOODS, isGoods } from '../data/goods';
 import { ORDER_TEMPLATES, type OrderTemplate } from '../data/orders';
+import { MAX_CRATE_QUANTITY, buyerDelayMs, clampCratePrice } from '../data/pricing';
 import { PRODUCERS, type ProducerKind } from '../data/producers';
 import { priceFor, shopItem, type ShopItem } from '../data/shop';
 import type {
@@ -20,6 +24,8 @@ import type {
   GoodsId,
   OnboardingStep,
   ProducerState,
+  ProductionJob,
+  RoadsideCrate,
 } from './types';
 import { event } from './events';
 import {
@@ -33,7 +39,15 @@ import {
 } from './inventory';
 import { applyXp } from './levels';
 import { makeOrder, replaceOrder } from './orders';
-import { idleProducer, isProducerKind, nextProducerId } from './producers';
+import {
+  findRecipe,
+  idleProducer,
+  isProducerKind,
+  nextProducerId,
+  producerMaxSlots,
+  producerQueue,
+  promoteQueuedJob,
+} from './producers';
 import { nextRandom } from './rng';
 
 const ONBOARDING_STEPS: readonly OnboardingStep[] = [
@@ -72,10 +86,18 @@ export function reduce(state: GameState, action: Action, now: number): ActionRes
       return feed(state, action, now);
     case 'producer.collect':
       return collect(state, action, now);
+    case 'producer.queue':
+      return queueProducer(state, action, now);
     case 'order.fill':
       return fillOrder(state, action, now);
     case 'order.decline':
       return declineOrder(state, action, now);
+    case 'roadside.list':
+      return listRoadside(state, action, now);
+    case 'roadside.collect':
+      return collectRoadside(state, action, now);
+    case 'roadside.cancel':
+      return cancelRoadside(state, action, now);
     case 'orders.ensure':
       return ensureOrder(state, action, now);
     case 'shop.buy':
@@ -213,6 +235,212 @@ function collect(state: GameState, action: Case<'producer.collect'>, now: number
     }),
     ...xp.events,
   ]);
+}
+
+function queueProducer(
+  state: GameState,
+  action: Case<'producer.queue'>,
+  now: number,
+): ActionResult {
+  const producer = state.producers.find((candidate) => candidate.id === action.producerId);
+  if (!producer) return fail(state, 'NOT_FOUND', 'No such building');
+  const recipe = findRecipe(producer.kind, action.recipeId);
+  if (!recipe) return fail(state, 'NOT_FOUND', 'No such recipe');
+  if (recipe.unlockLevel > state.player.level) {
+    return fail(state, 'LOCKED', `${recipe.name} unlocks at level ${recipe.unlockLevel}`);
+  }
+  // Promote the head queued job first, if any, so a new job can never start ahead of it.
+  const promoted = promoteQueuedJob(producer.producer, producerQueue(producer), now);
+  const active = promoted.producer;
+  const queue = promoted.queue ?? [];
+  const usedSlots = queue.length + (active.phase !== 'idle' ? 1 : 0);
+  if (usedSlots >= producerMaxSlots(producer)) {
+    return fail(state, 'NOT_READY', 'All production slots are full');
+  }
+  if (!hasAll(state, recipe.inputs)) {
+    return fail(state, 'INSUFFICIENT_GOODS', `Needs ${formatGoods(recipe.inputs)}`);
+  }
+  const inventory = applyDelta(state.inventory, negate(recipe.inputs));
+  const withPromotion = state.producers.map((candidate) =>
+    candidate.id === producer.id ? { ...candidate, producer: active, queue } : candidate,
+  );
+  if (active.phase === 'idle') {
+    const readyAt = now + recipe.durationMs;
+    return ok(
+      {
+        ...state,
+        inventory,
+        producers: withPromotion.map((candidate) =>
+          candidate.id === producer.id
+            ? {
+                ...candidate,
+                producer: { phase: 'working', recipeId: recipe.id, startedAt: now, readyAt },
+              }
+            : candidate,
+        ),
+      },
+      [
+        event('producer.queued', now, {
+          producerId: producer.id,
+          recipeId: recipe.id,
+          startedAt: now,
+          readyAt,
+          slot: 0,
+        }),
+      ],
+    );
+  }
+  const lastEnd = queue.length > 0 ? queue[queue.length - 1].readyAt : (active.readyAt ?? now);
+  const startedAt = Math.max(now, lastEnd);
+  const readyAt = startedAt + recipe.durationMs;
+  const job: ProductionJob = { recipeId: recipe.id, startedAt, readyAt };
+  return ok(
+    {
+      ...state,
+      inventory,
+      producers: withPromotion.map((candidate) =>
+        candidate.id === producer.id ? { ...candidate, queue: [...queue, job] } : candidate,
+      ),
+    },
+    [
+      event('producer.queued', now, {
+        producerId: producer.id,
+        recipeId: recipe.id,
+        startedAt,
+        readyAt,
+        slot: queue.length + 1,
+      }),
+    ],
+  );
+}
+
+function roadsideOf(state: GameState): { crates: RoadsideCrate[]; maxCrates: number } {
+  return state.roadside ?? { crates: [], maxCrates: STARTING_ROADSIDE_CRATES };
+}
+
+function listRoadside(state: GameState, action: Case<'roadside.list'>, now: number): ActionResult {
+  if (!isGoods(action.itemId)) return fail(state, 'INVALID', 'Unknown item');
+  if (Number.isNaN(action.price)) {
+    // NaN survives Math.min/Math.max clamping and would store a crate that never sells.
+    return fail(state, 'INVALID', 'The price must be a number');
+  }
+  if (
+    !Number.isInteger(action.quantity) ||
+    action.quantity < 1 ||
+    action.quantity > MAX_CRATE_QUANTITY
+  ) {
+    return fail(state, 'INVALID', `Choose 1 to ${MAX_CRATE_QUANTITY}`);
+  }
+  if (count(state, action.itemId) < action.quantity) {
+    return fail(state, 'INSUFFICIENT_GOODS', `Not enough ${GOODS[action.itemId].name}`);
+  }
+  const roadside = roadsideOf(state);
+  if (roadside.crates.length >= roadside.maxCrates) {
+    return fail(state, 'INVALID', 'All roadside crates are full');
+  }
+  const defaultUnitPrice = GOODS[action.itemId].defaultPrice;
+  const price = clampCratePrice(action.price, defaultUnitPrice, action.quantity);
+  const sellAt =
+    now +
+    buyerDelayMs(
+      price,
+      defaultUnitPrice,
+      action.quantity,
+      ROADSIDE_MIN_BUY_MS,
+      ROADSIDE_MAX_BUY_MS,
+    );
+  let seq = roadside.crates.length;
+  let id = `crate-${now.toString(36)}-${seq}`;
+  while (roadside.crates.some((candidate) => candidate.id === id)) {
+    seq++;
+    id = `crate-${now.toString(36)}-${seq}`;
+  }
+  const crate: RoadsideCrate = {
+    id,
+    itemId: action.itemId,
+    quantity: action.quantity,
+    price,
+    listedAt: now,
+    sellAt,
+    soldAt: null,
+  };
+  return ok(
+    {
+      ...state,
+      inventory: applyDelta(state.inventory, { [action.itemId]: -action.quantity }),
+      roadside: { ...roadside, crates: [...roadside.crates, crate] },
+    },
+    [
+      event('roadside.listed', now, {
+        crateId: crate.id,
+        itemId: crate.itemId,
+        quantity: crate.quantity,
+        price: crate.price,
+        sellAt: crate.sellAt,
+      }),
+    ],
+  );
+}
+
+function collectRoadside(
+  state: GameState,
+  action: Case<'roadside.collect'>,
+  now: number,
+): ActionResult {
+  const roadside = roadsideOf(state);
+  const crate = roadside.crates.find((candidate) => candidate.id === action.crateId);
+  if (!crate) return fail(state, 'NOT_FOUND', 'No such crate');
+  if (crate.soldAt === null) return fail(state, 'NOT_READY', 'Not sold yet');
+  return ok(
+    {
+      ...state,
+      player: { ...state.player, coins: state.player.coins + crate.price },
+      roadside: {
+        ...roadside,
+        crates: roadside.crates.filter((candidate) => candidate.id !== crate.id),
+      },
+    },
+    [
+      event('roadside.collected', now, {
+        crateId: crate.id,
+        itemId: crate.itemId,
+        quantity: crate.quantity,
+        price: crate.price,
+      }),
+    ],
+  );
+}
+
+function cancelRoadside(
+  state: GameState,
+  action: Case<'roadside.cancel'>,
+  now: number,
+): ActionResult {
+  const roadside = roadsideOf(state);
+  const crate = roadside.crates.find((candidate) => candidate.id === action.crateId);
+  if (!crate) return fail(state, 'NOT_FOUND', 'No such crate');
+  if (crate.soldAt !== null) return fail(state, 'NOT_READY', 'Already sold');
+  const store = storeOf(crate.itemId);
+  if (roomFor(state, store) < crate.quantity) {
+    return fail(state, 'STORAGE_FULL', `The ${store} is full`);
+  }
+  return ok(
+    {
+      ...state,
+      inventory: applyDelta(state.inventory, { [crate.itemId]: crate.quantity }),
+      roadside: {
+        ...roadside,
+        crates: roadside.crates.filter((candidate) => candidate.id !== crate.id),
+      },
+    },
+    [
+      event('roadside.cancelled', now, {
+        crateId: crate.id,
+        itemId: crate.itemId,
+        quantity: crate.quantity,
+      }),
+    ],
+  );
 }
 
 function fillOrder(state: GameState, action: Case<'order.fill'>, now: number): ActionResult {
