@@ -8,6 +8,7 @@ import { planting } from './planting';
 import { player } from './player';
 import { postcard } from './postcard';
 import { producers } from './producers';
+import { roadside } from './roadside';
 import { shop } from './shop';
 
 /**
@@ -19,6 +20,7 @@ export const features: Feature[] = [
   planting,
   orders,
   producers,
+  roadside,
   shop,
   levels,
   onboarding,
