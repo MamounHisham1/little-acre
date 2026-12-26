@@ -1,3 +1,6 @@
+> [!WARNING]
+> **DEPRECATED (2026-12-26):** This repository is an experimental **Little Acre** TypeScript/three.js + Capacitor prototype, **not the Falah Farm game**. The GitHub Actions `little-acre-debug-apk` is a separate debug test app and should not be used as the Falah Farm APK. Falah Farm continues in the private `falah-farm` repository and is distributed separately. This repo is kept for reference only.
+
 # Little Acre
 
 A cozy 3D farm for your phone, built in public.
