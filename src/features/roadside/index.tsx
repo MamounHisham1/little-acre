@@ -1,5 +1,5 @@
 import { computed, signal } from '@preact/signals';
-import { GOODS, GOODS_IDS } from '../../data/goods';
+import { GOODS } from '../../data/goods';
 import {
   defaultPriceFor,
   MAX_CRATE_QUANTITY,
@@ -11,6 +11,7 @@ import type { GoodsId, RoadsideCrate } from '../../game/types';
 import { formatDuration } from '../../ui/format';
 import { Coin, GoodIcon, Store } from '../../ui/icons';
 import type { Feature } from '../contracts';
+import { resolveActiveItem, stockedGoods, watchListingItem } from './listing';
 
 const PANEL = 'roadside';
 
@@ -32,6 +33,12 @@ export const roadside: Feature = {
     const soldCount = computed(
       () => (state.value.roadside?.crates ?? []).filter((crate) => crate.soldAt !== null).length,
     );
+    const activeItem = computed<GoodsId | null>(() =>
+      resolveActiveItem(selectedItem.value, state.value),
+    );
+    // Keep the form honest when the good underneath it changes: a price set for
+    // wheat must never be carried onto corn after the wheat runs out.
+    watchListingItem(activeItem, quantity, price);
 
     ui.addButton({
       id: 'roadside',
@@ -66,8 +73,6 @@ export const roadside: Feature = {
 
     function selectGood(id: GoodsId): void {
       selectedItem.value = id;
-      quantity.value = 1;
-      price.value = defaultPriceFor(GOODS[id].defaultPrice, 1);
     }
 
     function setQty(id: GoodsId, nextQty: number, maxQty: number): void {
@@ -87,16 +92,13 @@ export const roadside: Feature = {
         const maxCrates = shop.maxCrates;
         const now = clock.value;
 
-        const stock = GOODS_IDS.filter((id) => count(game, id) > 0);
-        const activeItem =
-          selectedItem.value && stock.includes(selectedItem.value)
-            ? selectedItem.value
-            : (stock[0] ?? null);
-        const have = activeItem ? count(game, activeItem) : 0;
+        const stock = stockedGoods(game);
+        const item = activeItem.value;
+        const have = item ? count(game, item) : 0;
         const maxQty = Math.min(have, MAX_CRATE_QUANTITY);
         const qty = maxQty > 0 ? Math.min(Math.max(1, quantity.value), maxQty) : 1;
 
-        const unitDefault = activeItem ? GOODS[activeItem].defaultPrice : 1;
+        const unitDefault = item ? GOODS[item].defaultPrice : 1;
         const defaultPrice = defaultPriceFor(unitDefault, qty);
         const maxPrice = maxPriceFor(unitDefault, qty);
         const currentPrice = Math.min(
@@ -104,7 +106,7 @@ export const roadside: Feature = {
           maxPrice,
         );
 
-        const canList = activeItem !== null && crates.length < maxCrates && have >= qty;
+        const canList = item !== null && crates.length < maxCrates && have >= qty;
 
         return (
           <div class="la-rs">
@@ -178,13 +180,13 @@ export const roadside: Feature = {
             {crates.length < maxCrates && (
               <section class="la-rs__sell" aria-label="Sell goods">
                 <div class="la-rs__section-title">Sell</div>
-                {stock.length === 0 || activeItem === null ? (
+                {stock.length === 0 || item === null ? (
                   <p class="la-row__note">Harvest crops or collect products to list them here.</p>
                 ) : (
                   <>
                     <div class="la-rs__goods" role="listbox" aria-label="Choose a good to sell">
                       {stock.map((id) => {
-                        const isSelected = id === activeItem;
+                        const isSelected = id === item;
                         return (
                           <button
                             type="button"
@@ -210,7 +212,7 @@ export const roadside: Feature = {
                           class="la-action la-rs__step"
                           aria-label="Decrease quantity"
                           disabled={qty <= 1}
-                          onClick={() => setQty(activeItem, qty - 1, maxQty)}
+                          onClick={() => setQty(item, qty - 1, maxQty)}
                         >
                           −
                         </button>
@@ -222,7 +224,7 @@ export const roadside: Feature = {
                           class="la-action la-rs__step"
                           aria-label="Increase quantity"
                           disabled={qty >= maxQty}
-                          onClick={() => setQty(activeItem, qty + 1, maxQty)}
+                          onClick={() => setQty(item, qty + 1, maxQty)}
                         >
                           +
                         </button>
@@ -230,7 +232,7 @@ export const roadside: Feature = {
                           type="button"
                           class="la-action la-rs__chip"
                           disabled={qty === maxQty}
-                          onClick={() => setQty(activeItem, maxQty, maxQty)}
+                          onClick={() => setQty(item, maxQty, maxQty)}
                         >
                           Max
                         </button>
@@ -293,10 +295,10 @@ export const roadside: Feature = {
                       class="la-action la-action--primary la-rs__submit"
                       disabled={!canList}
                       onClick={() => {
-                        if (!activeItem) return;
+                        if (!item) return;
                         const result = ctx.dispatch({
                           type: 'roadside.list',
-                          itemId: activeItem,
+                          itemId: item,
                           quantity: qty,
                           price: currentPrice,
                         });
